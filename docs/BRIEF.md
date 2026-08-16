@@ -1,6 +1,6 @@
 # Project 4 — Listing Lens
 
-**Status:** brief written 16 Aug 2026. Core risks **already tested against a
+**Status:** brief written 11 Aug 2026. Core risks **already tested against a
 live API on real photos**, results below. Ready to build.
 
 ---
@@ -52,7 +52,7 @@ what it can't see is more useful than one that guesses convincingly.
 
 Three real photos (not studio shots — a stainless bottle, a backpack, a
 KitchenAid attachment), pulled from Wikimedia Commons under CC BY / CC BY-SA,
-run against the live Gemini API on 16 Aug. Full run in `data/sample/`.
+run against the live Gemini API on 11 Aug. Full run in `data/sample/`.
 
 | Assumption | Result |
 |---|---|
