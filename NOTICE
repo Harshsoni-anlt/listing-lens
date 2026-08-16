@@ -1,0 +1,32 @@
+Listing Lens
+Copyright 2026 Harsh Soni
+
+This product includes software developed by Harsh Soni.
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+--------------------------------------------------------------------------------
+Third-party sample images
+--------------------------------------------------------------------------------
+
+data/sample/bottle.jpg
+  "Niksun stainless steel water bottle.jpg", Jonathan Schilling
+  Wikimedia Commons, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:Niksun_stainless_steel_water_bottle.jpg
+
+data/sample/backpack.jpg
+  "Backpack small.jpg", Виктор В
+  Wikimedia Commons, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:Backpack_small.jpg
+
+data/sample/grinder.jpg
+  "KitchenAid Meat Grinder.jpg", via Flickr
+  Wikimedia Commons, CC BY 2.0
+  https://commons.wikimedia.org/wiki/File:KitchenAid_Meat_Grinder.jpg
+
+--------------------------------------------------------------------------------
+Third-party services
+--------------------------------------------------------------------------------
+
+  Google Gemini API — used for image understanding and text generation.
+  Subject to Google's own terms; this project neither redistributes nor
+  includes any Google model weights.

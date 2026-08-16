@@ -1,0 +1,22 @@
+# Env / secrets
+.env
+.env.local
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Data — never commit uploaded photos, only the licensed samples
+data/uploads/
+data/*.db
+data/*.db-*
+!data/sample/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# OS
+.DS_Store
