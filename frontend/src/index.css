@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+/*
+ * Listing Lens's own look — deliberately not either sibling's.
+ *
+ * Project 2 is cool blue on near-black; project 3 is warm-dark green-black
+ * with a teal accent. Both default to dark. This one is a photo becoming
+ * text, so it defaults LIGHT: a warm paper surface like a lightbox, one
+ * confident terracotta accent, generous room for the image itself. That is
+ * a structural default, not just a different hex value.
+ *
+ * Contrast checked both ways: ink on plane clears 15:1 in both themes, the
+ * accent clears 5.3:1 on light and 6.9:1 on dark (computed, not eyeballed).
+ * Status colours stay fixed and unthemed so a warning never wears the brand
+ * colour, and "confirmed / not confirmed" is always paired with a word —
+ * this app's whole trust story rides on that pairing being legible.
+ */
+:root {
+  color-scheme: light;
+
+  --plane: #f7f3ec;
+  --surface: #fffdf9;
+  --surface-2: #efe7d8;
+  --border: rgba(43, 30, 15, 0.1);
+  --border-strong: rgba(43, 30, 15, 0.2);
+
+  --ink: #241a0f;
+  --ink-2: #5c4d3a;
+  --ink-muted: #8a7a63;
+
+  --accent: #a8461f;
+  --accent-ink: #fffaf5;
+
+  /* Fixed, never themed, and always paired with a word. */
+  --confirmed: #2f7d32;
+  --unconfirmed: #8a7a63;
+  --warn: #b5750f;
+  --bad: #b3331a;
+
+  --radius: 16px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --plane: #181310;
+  --surface: #211a15;
+  --surface-2: #2a221b;
+  --border: rgba(245, 237, 226, 0.09);
+  --border-strong: rgba(245, 237, 226, 0.18);
+
+  --ink: #f5ede2;
+  --ink-2: #c9b8a4;
+  --ink-muted: #96887a;
+
+  --accent: #e08a4f;
+  --accent-ink: #211a15;
+
+  --confirmed: #5fb662;
+  --unconfirmed: #96887a;
+  --warn: #e0a83f;
+  --bad: #e2624a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --plane: #181310;
+    --surface: #211a15;
+    --surface-2: #2a221b;
+    --border: rgba(245, 237, 226, 0.09);
+    --border-strong: rgba(245, 237, 226, 0.18);
+    --ink: #f5ede2;
+    --ink-2: #c9b8a4;
+    --ink-muted: #96887a;
+    --accent: #e08a4f;
+    --accent-ink: #211a15;
+    --confirmed: #5fb662;
+    --unconfirmed: #96887a;
+    --warn: #e0a83f;
+    --bad: #e2624a;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--plane);
+  color: var(--ink);
+  font-family: -apple-system, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.rounded-xl {
+  border-radius: var(--radius) !important;
+}
+.rounded-2xl {
+  border-radius: calc(var(--radius) + 6px) !important;
+}
+.rounded-lg {
+  border-radius: 10px !important;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fade-up {
+  animation: fade-up 0.26s ease-out both;
+}
+
+/* The lens motif — this product's signature, used on the upload button and
+   the landing hero rather than a generic camera glyph. */
+@keyframes aperture-open {
+  from {
+    transform: scale(0.85) rotate(-6deg);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+.lens-open {
+  animation: aperture-open 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
