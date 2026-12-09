@@ -53,7 +53,13 @@ not patch it in after finding the bug.
 ## The real risk is blur, not darkness
 
 Tested the two obvious ways a rushed phone photo goes wrong: heavy blur, and
-a photo shot at ~12% of normal exposure.
+a photo shot at ~12% of normal exposure. One photo (`data/sample/bottle.jpg`),
+synthetic blur and darkening.
+
+**What the model did. Measured earlier, not reproduced by this script yet.**
+`scripts/measure_blur_darkness.py` now makes the degraded copies and sends
+each through the app's own analyze call, but it has not been run with a key,
+so these three rows are the earlier figures and carry no model id or date:
 
 | Condition | Brand read correctly? | What changed |
 |---|---|---|
@@ -61,24 +67,42 @@ a photo shot at ~12% of normal exposure.
 | Heavily blurred | ❌ dropped to "Unknown," 0.10 | Model correctly lost confidence |
 | Very dark (12% brightness) | ✅ 0.98 confidence | No degradation at all |
 
-Darkness barely moves the result — Gemini's own preprocessing normalises
-exposure. Blur genuinely destroys legibility, and unlike a hallucination the
-model doesn't reliably self-report it: confidence on the degraded fields
-didn't visibly drop where it should have.
+On those figures darkness barely moves the result and blur destroys
+legibility. To replace them with a dated run (six API calls, one per
+condition):
 
-So the local quality gate checks **sharpness, not exposure** — a
-Laplacian-variance check, the same free "check before spending" discipline as
-the audio noise gate in FieldNote:
-
-```
-sharpness(original) = 3864.0
-sharpness(blurred)  =    1.6   <- two orders of magnitude, trivially separable
-sharpness(dark)     =   56.7   <- confirms darkness isn't what to gate on
+```bash
+python scripts/measure_blur_darkness.py
 ```
 
-A photo below the floor never reaches the API — `scripts/measure_extraction_risk.py`
-reproduces the finding, `python -m backend.quality` re-checks the gate itself
-against a synthetic sharp/blurred pair on every run.
+**What the local gate does. Measured 10 December 2026, no key needed.**
+The gate is a Laplacian-variance sharpness check that runs before any API
+call. Same photo, default floor of 200:
+
+| Condition | Sharpness | Gate |
+|---|---|---|
+| Original | 3864.0 | accepted |
+| Gaussian blur, sigma 1 | 92.0 | refused |
+| Gaussian blur, sigma 2 | 7.4 | refused |
+| Gaussian blur, sigma 6 (heavy) | 1.6 | refused |
+| Brightness 50% | 872.8 | accepted |
+| Brightness 12% | 57.0 | refused |
+
+```bash
+python scripts/measure_blur_darkness.py --local    # this table, written to docs/blur-darkness-results.json and .txt
+python scripts/measure_blur_darkness.py --scores   # sharpness of each sample photo
+```
+
+Two things this table says plainly. Heavy blur is separated from the original
+by three orders of magnitude. And the gate does not ignore exposure: scaling
+brightness down scales the score down with it, so at the default floor the
+12% photo is refused too, although the earlier run had the model reading its
+brand at 0.98. The three sample photos score 3864.0 (bottle), 1063.5
+(backpack) and 149.5 (grinder), so the grinder sample is also refused at the
+default.
+
+`python -m backend.quality` re-checks the gate itself against a synthetic
+sharp/blurred pair on every run.
 
 ## Quickstart
 

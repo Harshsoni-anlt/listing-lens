@@ -1,0 +1,8 @@
+2026-12-10  photo data/sample/bottle.jpg  model not called  gate floor 200  opencv 5.0.0
+condition              sharpness  gate      brand             conf  seen in photo
+original                  3864.0  accepted  model not called
+blur sigma 1                92.0  refused   model not called
+blur sigma 2                 7.4  refused   model not called
+blur sigma 6 (heavy)         1.6  refused   model not called
+brightness 50%             872.8  accepted  model not called
+brightness 12%              57.0  refused   model not called
