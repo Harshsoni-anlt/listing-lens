@@ -33,7 +33,7 @@ Not a soft "confidence score" — a plain flag. Asked for `waterproof` and
 `capacity_or_size` — two things a photo essentially never proves — the model
 returns `visible_in_photo: false` on every real photo tested, rather than a
 confident invented number. On a backpack with no visible logo, `brand` came
-back `Unknown` at 10% confidence instead of a guessed name.
+back `Unknown` instead of a guessed name.
 
 | Field | Value | Confirmed by photo? |
 |---|---|---|
@@ -103,9 +103,9 @@ by three orders of magnitude. And the gate does not ignore exposure: scaling
 brightness down scales the score down with it, so at the default floor the
 12% photo scores 57.0 and is refused. A very dark photo is stopped by the gate
 before the model sees it, although the model reads its brand at 0.95. The
-gate also refuses the sigma 1 and sigma 2 copies, which the model still read. The three sample photos score 3864.0 (bottle), 1063.5
-(backpack) and 149.5 (grinder), so the grinder sample is also refused at the
-default.
+gate also refuses the sigma 1 and sigma 2 copies, which the model still read.
+The three sample photos score 3864.0 (bottle), 1063.5 (backpack) and 149.5
+(grinder), so the grinder sample is also refused at the default.
 
 `python -m backend.quality` re-checks the gate itself against a synthetic
 sharp/blurred pair on every run.
