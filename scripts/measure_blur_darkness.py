@@ -14,9 +14,8 @@ the app's own built-in field list, prompt and response schema.
 The last two write docs/blur-darkness-results.json and .txt. The degradations
 are deterministic: same photo and OpenCV build, same bytes.
 
-NOT YET RUN WITH A KEY. The committed results file comes from --local, so its
-model columns are empty; the model figures quoted in the README were measured
-earlier and are not reproduced by this script yet.
+The committed results file comes from the full run on 10 December 2026
+(model id in its header). --local overwrites it with empty model columns.
 """
 
 from __future__ import annotations

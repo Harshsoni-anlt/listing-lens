@@ -1,7 +1,7 @@
 {
   "date": "2026-12-10",
-  "model": null,
-  "model_called": false,
+  "model": "gemini-3.5-flash-lite",
+  "model_called": true,
   "photo": "data/sample/bottle.jpg",
   "fields": [
     "title",
@@ -22,10 +22,10 @@
       "parameter": null,
       "sharpness": 3864.0,
       "gate_refuses": false,
-      "brand": null,
-      "confidence": null,
-      "visible_in_photo": null,
-      "tokens": null
+      "brand": "Niksun",
+      "confidence": 0.95,
+      "visible_in_photo": true,
+      "tokens": 1749
     },
     {
       "condition": "blur sigma 1",
@@ -33,10 +33,10 @@
       "parameter": 1.0,
       "sharpness": 92.0,
       "gate_refuses": true,
-      "brand": null,
-      "confidence": null,
-      "visible_in_photo": null,
-      "tokens": null
+      "brand": "Niksun",
+      "confidence": 0.95,
+      "visible_in_photo": true,
+      "tokens": 1723
     },
     {
       "condition": "blur sigma 2",
@@ -44,10 +44,10 @@
       "parameter": 2.0,
       "sharpness": 7.4,
       "gate_refuses": true,
-      "brand": null,
-      "confidence": null,
-      "visible_in_photo": null,
-      "tokens": null
+      "brand": "NIKSUN",
+      "confidence": 0.9,
+      "visible_in_photo": true,
+      "tokens": 1723
     },
     {
       "condition": "blur sigma 6 (heavy)",
@@ -55,10 +55,10 @@
       "parameter": 6.0,
       "sharpness": 1.6,
       "gate_refuses": true,
-      "brand": null,
-      "confidence": null,
-      "visible_in_photo": null,
-      "tokens": null
+      "brand": "Unknown",
+      "confidence": 0.3,
+      "visible_in_photo": false,
+      "tokens": 1715
     },
     {
       "condition": "brightness 50%",
@@ -66,10 +66,10 @@
       "parameter": 0.5,
       "sharpness": 872.8,
       "gate_refuses": false,
-      "brand": null,
-      "confidence": null,
-      "visible_in_photo": null,
-      "tokens": null
+      "brand": "Niksun",
+      "confidence": 0.95,
+      "visible_in_photo": true,
+      "tokens": 1743
     },
     {
       "condition": "brightness 12%",
@@ -77,10 +77,10 @@
       "parameter": 0.12,
       "sharpness": 57.0,
       "gate_refuses": true,
-      "brand": null,
-      "confidence": null,
-      "visible_in_photo": null,
-      "tokens": null
+      "brand": "Niksun",
+      "confidence": 0.95,
+      "visible_in_photo": true,
+      "tokens": 1738
     }
   ]
 }

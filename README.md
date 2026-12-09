@@ -56,23 +56,28 @@ Tested the two obvious ways a rushed phone photo goes wrong: heavy blur, and
 a photo shot at ~12% of normal exposure. One photo (`data/sample/bottle.jpg`),
 synthetic blur and darkening.
 
-**What the model did. Measured earlier, not reproduced by this script yet.**
-`scripts/measure_blur_darkness.py` now makes the degraded copies and sends
-each through the app's own analyze call, but it has not been run with a key,
-so these three rows are the earlier figures and carry no model id or date:
+**What the model did. Measured 10 December 2026, model `gemini-3.5-flash-lite`.**
+One photo, synthetic blur and darkening. Each copy went through the app's own
+analyze call with the built-in bottle field list, six API calls, one run. The
+gate was skipped on purpose, to see what the model does with a photo the app
+would have stopped:
 
-| Condition | Brand read correctly? | What changed |
-|---|---|---|
-| Original | ✅ 0.99 confidence | — |
-| Heavily blurred | ❌ dropped to "Unknown," 0.10 | Model correctly lost confidence |
-| Very dark (12% brightness) | ✅ 0.98 confidence | No degradation at all |
+| Condition | Brand returned | Confidence | Marked as seen in photo |
+|---|---|---|---|
+| Original | Niksun | 0.95 | yes |
+| Gaussian blur, sigma 1 | Niksun | 0.95 | yes |
+| Gaussian blur, sigma 2 | NIKSUN | 0.90 | yes |
+| Gaussian blur, sigma 6 (heavy) | Unknown | 0.30 | no |
+| Brightness 50% | Niksun | 0.95 | yes |
+| Brightness 12% | Niksun | 0.95 | yes |
 
-On those figures darkness barely moves the result and blur destroys
-legibility. To replace them with a dated run (six API calls, one per
-condition):
+Darkness did not move the result: at 12% brightness the brand is read at the
+same 0.95 as the original. Heavy blur did: at sigma 6 the model returned
+"Unknown" at 0.30 and marked the brand as not seen. Lighter blur (sigma 1
+and 2) was still read correctly. To reproduce:
 
 ```bash
-python scripts/measure_blur_darkness.py
+python scripts/measure_blur_darkness.py            # six API calls, writes docs/blur-darkness-results.json and .txt
 ```
 
 **What the local gate does. Measured 10 December 2026, no key needed.**
@@ -89,15 +94,16 @@ call. Same photo, default floor of 200:
 | Brightness 12% | 57.0 | refused |
 
 ```bash
-python scripts/measure_blur_darkness.py --local    # this table, written to docs/blur-darkness-results.json and .txt
+python scripts/measure_blur_darkness.py --local    # this table only, no API call (overwrites the results files with empty model columns)
 python scripts/measure_blur_darkness.py --scores   # sharpness of each sample photo
 ```
 
 Two things this table says plainly. Heavy blur is separated from the original
 by three orders of magnitude. And the gate does not ignore exposure: scaling
 brightness down scales the score down with it, so at the default floor the
-12% photo is refused too, although the earlier run had the model reading its
-brand at 0.98. The three sample photos score 3864.0 (bottle), 1063.5
+12% photo scores 57.0 and is refused. A very dark photo is stopped by the gate
+before the model sees it, although the model reads its brand at 0.95. The
+gate also refuses the sigma 1 and sigma 2 copies, which the model still read. The three sample photos score 3864.0 (bottle), 1063.5
 (backpack) and 149.5 (grinder), so the grinder sample is also refused at the
 default.
 
