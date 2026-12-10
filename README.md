@@ -64,10 +64,12 @@ One photo per listing, one user, no login. The full list is under
 
 ## Why it exists
 
-**Upload a photo. Get a listing.** It runs on a laptop. Analyzing a photo makes
-one Gemini API call under your own key, plus up to three retries if a call
-fails. On a free-tier key (no card when I set this up) the free tier's request
-limits apply.
+**Upload a photo. Get a listing.** It runs on a laptop. A photo that passes
+the sharpness check is one call to the Gemini API under your own key (free
+tier, no card when I set this up), so Google's free-tier request limits apply.
+A call that fails on the network, a rate limit or a server error is tried up
+to three more times, with a pause before each, and then the app shows the
+error.
 
 A small seller has a product and a phone. What they don't have is twenty
 minutes per item to write a title, a category, a description, and translate
