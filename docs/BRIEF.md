@@ -52,7 +52,8 @@ what it can't see is more useful than one that guesses convincingly.
 
 Three real photos (not studio shots — a stainless bottle, a backpack, a
 KitchenAid attachment), pulled from Wikimedia Commons under CC BY / CC BY-SA,
-run against the live Gemini API on 11 Aug. Full run in `data/sample/`.
+run against the live Gemini API on 11 Aug. The photos are in `data/sample/`.
+The output of that run was not committed and its model id was not recorded.
 
 | Assumption | Result |
 |---|---|
@@ -67,8 +68,8 @@ Asked for `waterproof` and `capacity_or_size` on all three photos —
 deliberately chosen because a photo essentially never proves either. On
 every single photo, the model returned `visible_in_photo: false` with low
 confidence rather than a confident invented number. On the backpack, `brand`
-was correctly `Unknown` (0.10 confidence) because there was no visible
-branding — it didn't invent one to fill the field.
+was correctly `Unknown` because there was no visible branding. It didn't
+invent one to fill the field.
 
 This only works because the prompt explicitly asks for a
 **visible-in-photo flag per field**, not just a value. Leave that out and
@@ -83,7 +84,19 @@ patching it in afterward.
 Natural marketplace Hindi, not "Stay hydrated" run through a translator.
 Consistent across all three product categories tested.
 
-### The real risk is blur, not darkness — and it's cheap to catch locally
+### Blur and darkness, earlier run (11 Aug 2026, superseded)
+
+> **Earlier measurement, 11 Aug 2026, not reproduced.** Everything in this
+> section, down to "Scope", is the pre-build run as it was written then: model
+> id not recorded, output not committed. The run that can be re-run is in the
+> README under "Blur and darkness, measured on one photo" (10 December 2026),
+> and it differs. On the one photo measured the brand read at 0.95, 0.30 and
+> 0.95 where the table below says 0.99, 0.10 and 0.98. At the heaviest blur
+> the model returned "Unknown" and marked the brand as not seen, so on this
+> photo it did report the loss. In that run the copy darkened to 12% scores
+> 57.0 and the gate refuses it at the default floor of 200, although the model
+> read its brand at 0.95. No calibration of the floor was recorded: 200 is a
+> default.
 
 Tested the two obvious ways a rushed phone photo goes wrong: heavy Gaussian
 blur, and a photo shot at ~12% of normal exposure (a dim stockroom, no

@@ -1,19 +1,23 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Local photo quality gate. OpenCV, no model call needed to reject an
-unreadable photo before spending anything on it.
+"""Local photo quality gate. OpenCV, no model call needed to refuse a photo
+under the sharpness floor before spending anything on it.
 
-Measured (docs/BRIEF.md): darkness barely affects extraction accuracy —
-Gemini's own preprocessing normalises exposure — but heavy blur does, and the
-model does not reliably self-report the drop. Laplacian-variance sharpness
-separates a blurred photo from a sharp one by two orders of magnitude, for
-free, before the photo ever reaches the API:
+Measured on one photo with synthetic changes, one run per condition (README,
+10 December 2026). On this photo heavy blur lost the brand and darkening to
+12% brightness did not. Laplacian variance separates the heavily blurred copy
+from the original, before the photo ever reaches the API:
 
-    sharpness(original) = 3864.0
-    sharpness(blurred)  =    1.6
-    sharpness(dark)     =   56.7   <- confirms darkness is not what to gate on
+    sharpness(original)       = 3864.0
+    sharpness(blur sigma 6)   =    1.6
+    sharpness(12% brightness) =   57.0
 
-BLUR_MIN_SHARPNESS is a placeholder pending calibration against more than the
-three photos this was measured on — see .env.example.
+The gate measures sharpness, and the score also falls with brightness: the
+12% copy is under the default floor of 200 and is refused. On this photo the
+model still read the brand on copies the gate refuses (blur sigma 1 and 2,
+12% brightness), so the gate was stricter than the model needed there.
+
+BLUR_MIN_SHARPNESS = 200 is a default. The repo does not record how it was
+chosen. Tune it on your own photos, see .env.example.
 """
 
 from __future__ import annotations
@@ -51,9 +55,9 @@ def inspect(data: bytes, min_sharpness: float) -> PhotoInfo:
     s = sharpness(img)
     if s < min_sharpness:
         quality = "blurry"
-        warning = (f"This photo looks too blurry to read reliably (sharpness {s:.0f}, "
-                   f"floor {min_sharpness:.0f}). Retake it in focus before spending an "
-                   f"API call on it — darkness is fine, blur is not.")
+        warning = (f"This photo is under the sharpness floor (sharpness {s:.0f}, "
+                   f"floor {min_sharpness:.0f}), so it won't be sent for analysis. "
+                   f"Retake it in focus and in good light.")
     else:
         quality = "sharp"
         warning = ""
@@ -61,8 +65,8 @@ def inspect(data: bytes, min_sharpness: float) -> PhotoInfo:
 
 
 if __name__ == "__main__":
-    # A sharp checkerboard vs the same image heavily blurred — the gate must
-    # separate them the way it did on the real photos in docs/BRIEF.md.
+    # A sharp checkerboard vs the same image heavily blurred. The gate must
+    # separate them.
     size = 200
     checker = (np.indices((size, size)).sum(axis=0) % 20 < 10).astype(np.uint8) * 255
     sharp_img = cv2.cvtColor(checker, cv2.COLOR_GRAY2BGR)

@@ -54,7 +54,7 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
             What's measured, not assumed
           </h2>
           <Row label="Hallucination check" value="Unconfirmed specs flagged, not invented" />
-          <Row label="Real degradation risk" value="Blur destroys accuracy · darkness barely matters" />
+          <Row label="Blur and darkness" value="Heavy blur lost the brand on the one photo measured" />
           <Row label="Local quality gate" value="Laplacian-variance sharpness, before any API call" />
           <Row label="Hindi output" value="Natural marketplace Hindi, not translated English" />
         </div>

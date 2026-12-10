@@ -9,5 +9,6 @@ real risk before writing any product code (see `docs/BRIEF.md`).
 | `backpack.jpg` | Wikimedia Commons — *Backpack small.jpg* | CC BY-SA 4.0 | Виктор В |
 | `grinder.jpg` | Wikimedia Commons — *KitchenAid Meat Grinder.jpg* | CC BY 2.0 | via Flickr |
 
-Full attribution in [NOTICE](../../NOTICE). None are placeholders — they're the
-actual clips used to measure the hallucination and blur findings in the brief.
+Full attribution in [NOTICE](../../NOTICE). None are placeholders. All three
+were used for the hallucination check in the brief; `bottle.jpg` is the one
+photo behind the blur and darkness figures.
