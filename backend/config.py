@@ -9,7 +9,6 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parent.parent
 
 load_dotenv(ROOT / ".env")
-load_dotenv(ROOT.parent / ".env")          # convenience for keys already on this machine
 
 
 def _int(name: str, default: int) -> int:

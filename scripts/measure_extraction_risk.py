@@ -23,7 +23,7 @@ import httpx
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLES = ROOT / "data" / "sample"
 
-for envfile in (ROOT / ".env", ROOT.parent / ".env"):
+for envfile in (ROOT / ".env",):
     if envfile.exists():
         for line in envfile.read_text().splitlines():
             if "=" in line and not line.strip().startswith("#"):
