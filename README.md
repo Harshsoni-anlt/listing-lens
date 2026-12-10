@@ -1,5 +1,69 @@
 # Listing Lens
 
+Listing Lens turns one product photo into a product listing in English and
+Hindi, using fields you define, and it runs on your laptop. The app and its
+SQLite database stay local. The photo goes to the Gemini API under your own key.
+
+Every value comes back with a flag saying whether the model saw it in the
+photo. A value it did not see is stored blank. On the review screen a text or
+number field shows the model's guess as a hint in the empty box, and you type
+what is true.
+
+## Run it
+
+```bash
+git clone https://github.com/Harshsoni-anlt/listing-lens
+cd listing-lens
+./run.sh
+```
+
+Pasted as is, this starts without a key. To analyze photos, stop it with
+Ctrl-C, put your Gemini key in `.env` (<https://aistudio.google.com/apikey>)
+and run `./run.sh` again. A key is `GEMINI_API_KEY` or `GOOGLE_API_KEY`, read
+from this folder's `.env` or your shell.
+
+`run.sh` needs Python 3.11 or newer, and Node 18, 20 or 22+ with npm (what
+Vite 6 asks for). The first run creates `.venv` and `.env`, installs the Python
+and UI dependencies, then starts the API on port 8002 and the UI on port 5175.
+
+## First use
+
+Open <http://localhost:5175> and click "Analyze a photo". Pick a built-in field
+set or make your own under "Field sets". A field is a label and a type: text,
+number, choice or yes/no. Drop in a photo. One API call fills every field and
+writes the English and Hindi descriptions. Correct what needs correcting, save,
+and export from "Listings" as CSV or JSON.
+
+No photo to hand? Try `data/sample/bottle.jpg` first. `data/sample/backpack.jpg`
+works too. `data/sample/grinder.jpg` scores 149.5 and is refused at the default
+sharpness floor of 200.
+
+On a start with a key set and no listings yet, the app analyzes the bundled
+bottle photo once, which costs one API call. If every required field comes
+back confirmed it is saved and shows under "Listings"; otherwise it is kept as
+a draft. Without a key, upload and the sharpness check still work, and analyze
+answers with a message saying where to put the key.
+
+## Measured limits
+
+- **The sharpness check can refuse photos the model would have read.** A
+  photo scoring under `BLUR_MIN_SHARPNESS` (default 200, Laplacian variance)
+  is refused before any API call. The repo does not record how 200 was chosen.
+  The bundled samples score 3864.0 (bottle), 1063.5 (backpack) and 149.5
+  (grinder), so the grinder is refused at the default, although the flag check
+  below ran on it. Tune the floor on your own photos in `.env`.
+- **Blur and darkness were measured on one photo only.** The figures are under
+  [Blur and darkness, measured on one photo](#blur-and-darkness-measured-on-one-photo).
+- **The flag is the model's own report.** It was checked once, on the three
+  sample photos, by `scripts/measure_extraction_risk.py`, which calls the API
+  directly and skips the sharpness check. The [offline tests](#tests) cover the
+  gate, the request schema and the refusals. They never call the model.
+
+One photo per listing, one user, no login. The full list is under
+[Honest limitations](#honest-limitations).
+
+## Why it exists
+
 **Upload a photo. Get a listing.** Runs on a laptop, costs nothing.
 
 A small seller has a product and a phone. What they don't have is twenty
@@ -112,21 +176,6 @@ The three sample photos score 3864.0 (bottle), 1063.5 (backpack) and 149.5
 `.venv/bin/python -m backend.quality` re-checks the gate itself against a
 synthetic sharp/blurred pair on every run.
 
-## Quickstart
-
-```bash
-git clone https://github.com/Harshsoni-anlt/listing-lens
-cd listing-lens
-cp .env.example .env        # add a free Gemini key: https://aistudio.google.com/apikey
-./run.sh
-```
-
-Open <http://localhost:5175>. A photo is already analyzed and waiting, so the
-app shows the product working before you set anything up.
-
-Needs Python ≥ 3.11 and Node ≥ 18; `run.sh` creates the virtualenv and
-installs both sides on first run.
-
 ## The stack, and what it costs
 
 | Layer | Choice | Cost |
@@ -157,12 +206,12 @@ installs both sides on first run.
 ## Tests
 
 ```bash
-python -m backend.quality    # sharpness gate, garbage-bytes handling
-python -m backend.vision     # runtime schema, prompt, coercion
-python tests/test_api.py     # API surface, refusals, route order
+.venv/bin/python -m backend.quality    # sharpness gate, garbage-bytes handling
+.venv/bin/python -m backend.vision     # runtime schema, prompt, coercion
+.venv/bin/python tests/test_api.py     # API surface, refusals, route order
 ```
 
-None need an API key or a network.
+Run `./run.sh` once first so `.venv` exists. None need an API key or a network.
 
 ## Series
 
