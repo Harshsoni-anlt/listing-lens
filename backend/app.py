@@ -265,9 +265,6 @@ async def analyze(req: AnalyzeIn) -> dict:
     photo = db.one("SELECT * FROM photos WHERE id=?", (req.photo_id,))
     if not photo:
         raise HTTPException(404, "No such photo")
-    if photo["quality"] == "blurry":
-        raise HTTPException(400, photo["warning"]
-                            or "That photo is under the sharpness floor, so it won't be sent for analysis.")
     ok, why = config.provider_ready()
     if not ok:
         raise HTTPException(503, why)

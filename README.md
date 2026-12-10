@@ -35,8 +35,9 @@ writes the English and Hindi descriptions. Correct what needs correcting, save,
 and export from "Listings" as CSV or JSON.
 
 No photo to hand? Try `data/sample/bottle.jpg` first. `data/sample/backpack.jpg`
-works too. `data/sample/grinder.jpg` scores 149.5 and is refused at the default
-sharpness floor of 200.
+works too. `data/sample/grinder.jpg` scores 149.5, under the default sharpness
+floor of 200, so the app shows a warning with its score first; "Analyze anyway"
+sends it.
 
 On a start with a key set and no listings yet, the app analyzes the bundled
 bottle photo once: one API call, retried up to three times if it fails. If
@@ -48,26 +49,28 @@ answers with a message saying where to put the key.
 
 ## Measured limits
 
-- **The sharpness check can refuse photos the model would have read.** A
-  photo scoring under `BLUR_MIN_SHARPNESS` (default 200, Laplacian variance)
-  is refused before any API call. The repo does not record how 200 was chosen.
-  The bundled samples score 3864.0 (bottle), 1063.5 (backpack) and 149.5
-  (grinder), so the grinder is refused at the default, although the flag check
-  below ran on it. Tune the floor on your own photos in `.env`.
+- **The sharpness warning is not calibrated.** A photo scoring under
+  `BLUR_MIN_SHARPNESS` (default 200, Laplacian variance) gets a warning with its
+  score before any API call, and you choose whether to analyze it. The repo does
+  not record how 200 was chosen, and the score also falls in dim light, so the
+  warning can fire on photos the model reads well. The bundled samples score
+  3864.0 (bottle), 1063.5 (backpack) and 149.5 (grinder), so the grinder gets
+  the warning. Tune the floor on your own photos in `.env`.
 - **Blur and darkness were measured on one photo only.** The figures are under
   [Blur and darkness, measured on one photo](#blur-and-darkness-measured-on-one-photo).
 - **The flag is the model's own report.** It was checked once, on the three
   sample photos, by `scripts/measure_extraction_risk.py`, which calls the API
   directly and skips the sharpness check. The [offline tests](#tests) cover the
-  gate, the request schema and the refusals. They never call the model.
+  sharpness warning, the request schema and the refusals of bad input. They
+  never call the model.
 
 One photo per listing, one user, no login. The full list is under
 [Honest limitations](#honest-limitations).
 
 ## Why it exists
 
-**Upload a photo. Get a listing.** It runs on a laptop. A photo that passes
-the sharpness check is one call to the Gemini API under your own key. On a
+**Upload a photo. Get a listing.** It runs on a laptop. Each photo you analyze
+is one call to the Gemini API under your own key. On a
 free-tier key (no card when I set this up), Google's free-tier request limits
 apply. A failed call is tried up to three more times, with a pause after each
 failure, unless the API rejected the request or the key outright; then the app
@@ -129,8 +132,8 @@ synthetic blur and darkening.
 **What the model did. Measured 10 December 2026, model `gemini-3.5-flash-lite`.**
 One photo, synthetic blur and darkening. Each copy went through the app's own
 analyze call with the built-in bottle field list: one API call per condition,
-six in all, each made once at temperature 0.1. The gate was skipped on
-purpose, to see what the model does with a photo the app would have stopped:
+six in all, each made once at temperature 0.1. The sharpness check was skipped
+on purpose, to see what the model does with a photo the app warns about:
 
 | Condition | Brand returned | Confidence | Marked as seen in photo |
 |---|---|---|---|
@@ -151,18 +154,18 @@ and 2) was still read correctly. To reproduce (run `./run.sh` once first so
 .venv/bin/python scripts/measure_blur_darkness.py            # six API calls, writes docs/blur-darkness-results.json and .txt
 ```
 
-**What the local gate does. Measured 10 December 2026, no key needed.**
-The gate is a Laplacian-variance sharpness check that runs before any API
-call. Same photo, default floor of 200:
+**What the local check does. Measured 10 December 2026, no key needed.**
+The check is a Laplacian-variance sharpness score taken before any API call.
+Same photo, default floor of 200:
 
-| Condition | Sharpness | Gate |
+| Condition | Sharpness | Under the floor |
 |---|---|---|
-| Original | 3864.0 | accepted |
-| Gaussian blur, sigma 1 | 92.0 | refused |
-| Gaussian blur, sigma 2 | 7.4 | refused |
-| Gaussian blur, sigma 6 (heavy) | 1.6 | refused |
-| Brightness 50% | 872.8 | accepted |
-| Brightness 12% | 57.0 | refused |
+| Original | 3864.0 | no |
+| Gaussian blur, sigma 1 | 92.0 | yes |
+| Gaussian blur, sigma 2 | 7.4 | yes |
+| Gaussian blur, sigma 6 (heavy) | 1.6 | yes |
+| Brightness 50% | 872.8 | no |
+| Brightness 12% | 57.0 | yes |
 
 ```bash
 .venv/bin/python scripts/measure_blur_darkness.py --local    # this table only, no API call (overwrites the results files with empty model columns)
@@ -170,16 +173,21 @@ call. Same photo, default floor of 200:
 ```
 
 Two things this table says plainly. Heavy blur is separated from the original
-by three orders of magnitude. And the gate does not ignore exposure: scaling
+by three orders of magnitude. And the score does not ignore exposure: scaling
 brightness down scales the score down with it, so at the default floor the
-12% copy scores 57.0 and is refused. This photo at 12% brightness is stopped
-by the gate before the model sees it, although the model read its brand at
-0.95. The gate also refuses the sigma 1 and sigma 2 copies, which the model
-still read. So on this photo the gate is stricter than the model needed.
-The three sample photos score 3864.0 (bottle), 1063.5 (backpack) and 149.5
-(grinder), so the grinder sample is also refused at the default.
+12% copy scores 57.0 and gets the warning, although the model read its brand
+at 0.95. The sigma 1 and sigma 2 copies get it too, and the model still read
+them. Only on the heavy-blur copy did the model lose the brand, and there it
+said so itself ("Unknown", not seen). That is why the app warns and lets you
+decide, rather than refusing. The three sample photos score 3864.0 (bottle),
+1063.5 (backpack) and 149.5 (grinder), so the grinder sample also gets the
+warning at the default.
 
-`.venv/bin/python -m backend.quality` re-checks the gate itself against a
+`docs/blur-darkness-results.txt` and `.json` were written on 10 December, when
+the app still refused photos under the floor, so they say "refused" and
+`gate_refuses`. Run now, the script writes "warns" and `under_floor`.
+
+`.venv/bin/python -m backend.quality` re-checks the score itself against a
 synthetic sharp/blurred pair on every run.
 
 ## The stack, and what it costs
@@ -187,7 +195,7 @@ synthetic sharp/blurred pair on every run.
 | Layer | Choice | Cost on a free-tier key |
 |---|---|---|
 | Vision + Hindi generation | Gemini Flash-Lite, image inline | ₹0, no card |
-| Sharpness gate | OpenCV, local (Laplacian variance) | ₹0 |
+| Sharpness warning | OpenCV, local (Laplacian variance) | ₹0 |
 | Storage | SQLite | ₹0 |
 | UI | React + Vite + Tailwind | ₹0 |
 
@@ -202,8 +210,9 @@ synthetic sharp/blurred pair on every run.
 - **A confirmed flag is not a guarantee.** It reflects what the model reports
   seeing, not ground truth. The review screen exists because of this.
 - **The sharpness floor is a placeholder.** `BLUR_MIN_SHARPNESS` defaults to
-  200 and the repo does not record how that was chosen. It is not calibrated
-  at scale, and one bundled sample falls under it.
+  200 and the repo does not record how that was chosen. It is not calibrated,
+  and one bundled sample falls under it. It only decides when the app warns; it
+  never stops a photo.
 - **No marketplace-specific formatting.** Export is generic CSV/JSON/webhook;
   fitting a specific marketplace's schema is a later problem. Each row starts
   with the listing's own columns (`id`, `schema`, `created_at`, `description_en`,
@@ -219,9 +228,9 @@ synthetic sharp/blurred pair on every run.
 ## Tests
 
 ```bash
-.venv/bin/python -m backend.quality    # sharpness gate, garbage-bytes handling
+.venv/bin/python -m backend.quality    # sharpness check, garbage-bytes handling
 .venv/bin/python -m backend.vision     # runtime schema, prompt, coercion
-.venv/bin/python tests/test_api.py     # API surface, refusals, route order
+.venv/bin/python tests/test_api.py     # API surface, sharpness warning, refusals, route order
 ```
 
 Run `./run.sh` once first so `.venv` exists. None need an API key or a network.

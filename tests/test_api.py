@@ -4,7 +4,7 @@
     python tests/test_api.py
 
 The logic with teeth has its own self-checks:
-    python -m backend.quality    sharpness gate, garbage-bytes handling
+    python -m backend.quality    sharpness check, garbage-bytes handling
     python -m backend.vision     runtime schema, prompt, coercion
 """
 
@@ -82,7 +82,7 @@ def main() -> None:
             "name": "Custom v2", "fields": [{"key": "title", "label": "Title", "kind": "text"}]})
         assert upd.json()["name"] == "Custom v2" and len(upd.json()["fields"]) == 1
 
-        # --- Photos, and the sharpness gate -------------------------------
+        # --- Photos, and the sharpness warning ----------------------------
         up = c.post("/api/photos", files={"file": ("p.jpg", jpeg_bytes(sharp=True), "image/jpeg")})
         assert up.status_code == 200, up.text
         photo = up.json()
@@ -93,6 +93,8 @@ def main() -> None:
                         files={"file": ("b.jpg", jpeg_bytes(sharp=False), "image/jpeg")}).json()
         assert blurry["quality"] == "blurry" and blurry["warning"]
         assert blurry["sharpness"] < photo["sharpness"] / 10
+        assert f"Sharpness {blurry['sharpness']:.0f}," in blurry["warning"], "the warning must show the score"
+        assert "won't be sent" not in blurry["warning"], "a soft photo is warned about, not refused"
 
         assert c.post("/api/photos",
                       files={"file": ("x.txt", b"not an image", "text/plain")}).status_code == 400
@@ -100,14 +102,6 @@ def main() -> None:
         img = c.get(f"/api/photos/{photo['id']}/image")
         assert img.status_code == 200 and img.headers["content-type"] == "image/jpeg"
         assert c.get("/api/photos/9999/image").status_code == 404
-
-        # A photo under the floor must never reach the model, so the call
-        # is not spent.
-        blocked = c.post("/api/analyze", json={
-            "photo_id": blurry["id"], "schema_name": "Custom",
-            "fields": [{"key": "title", "label": "Title", "kind": "text"}]})
-        assert blocked.status_code == 400, blocked.status_code
-        assert blocked.json()["detail"], "a refusal has to say why"
 
         # --- Analyze guards (no key needed to check the refusals) --------
         r = c.post("/api/analyze", json={"photo_id": photo["id"], "schema_name": "x", "fields": []})
@@ -270,12 +264,36 @@ def main() -> None:
         assert c.delete(f"/api/listings/{other}").status_code == 200
         assert c.delete(f"/api/listings/{lid}").status_code == 200
 
+        # A photo under the floor is warned about, then analyzed if the person
+        # chooses to. The model call is a stand-in, so no key or network.
+        sent = []
+
+        async def fake_analyse(image, mime_type, fields):
+            sent.append(len(image))
+            return ({"fields": {"title": {"value": "Steel bottle", "visible_in_photo": True,
+                                          "confidence": 0.9}},
+                     "description_en": "A steel bottle.", "description_hi": "स्टील की बोतल।"}, 42)
+
+        real = (config.provider_ready, vision.analyse)
+        config.provider_ready, vision.analyse = (lambda: (True, "")), fake_analyse
+        try:
+            soft = c.post("/api/analyze", json={
+                "photo_id": blurry["id"], "schema_name": "Custom",
+                "fields": [{"key": "title", "label": "Title", "kind": "text"}]})
+        finally:
+            config.provider_ready, vision.analyse = real
+        assert soft.status_code == 200, soft.text
+        assert sent, "the soft photo must reach the model call"
+        assert soft.json()["values"][0]["value"] == "Steel bottle"
+        assert c.delete(f"/api/photos/{blurry['id']}").status_code == 200   # cascades its listing
+        assert c.get("/api/listings").json() == []
+
         assert c.delete(f"/api/photos/{photo['id']}").status_code == 200
         assert c.delete(f"/api/photos/{photo['id']}").status_code == 404
         assert c.delete(f"/api/schemas/{schema_id}").status_code == 200
         assert c.delete(f"/api/schemas/{schema_id}").status_code == 404
 
-    print("ok — presets, sharpness gate, refusals, route order and stats all behave")
+    print("ok — presets, sharpness warning, refusals, route order and stats all behave")
 
 
 if __name__ == "__main__":

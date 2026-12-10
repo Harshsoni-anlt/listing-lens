@@ -53,10 +53,11 @@ GEMINI_API_KEY = _first_real("GEMINI_API_KEY", "GOOGLE_API_KEY")
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
 MODEL = os.getenv("MODEL", "gemini-3.5-flash-lite")
 
-# --- Local quality gate ---
-# Laplacian-variance sharpness floor. Measured on one photo (README): the
-# heavily blurred copy scores ~1.6, the original ~3864. 200 is a default and
-# the repo does not record how it was chosen.
+# --- Local sharpness check ---
+# Laplacian-variance sharpness floor. A photo under it gets a warning, never a
+# refusal. Measured on one photo (README): the heavily blurred copy scores ~1.6,
+# the original ~3864. 200 is a default, not calibrated; the repo does not record
+# how it was chosen.
 BLUR_MIN_SHARPNESS = _float("BLUR_MIN_SHARPNESS", 200.0)
 
 # --- Limits ---

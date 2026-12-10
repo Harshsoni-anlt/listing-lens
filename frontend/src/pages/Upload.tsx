@@ -33,12 +33,11 @@ export default function Upload({ onSaved }: { onSaved: () => void }) {
     api.schema(schemaId).then(setSchema).catch((e) => setError(e.message));
   }, [schemaId]);
 
-  const handleFile = useCallback(async (file: File) => {
-    setStage("checking"); setError(""); setListing(null);
+  // Spends the one API call. A photo under the sharpness floor only gets here
+  // when the person chooses "Analyze anyway".
+  const analyze = useCallback(async (p: Photo) => {
+    setError("");
     try {
-      const p = await api.upload(file, file.name);
-      setPhoto(p);
-      if (p.quality === "blurry") { setStage("idle"); return; }
       if (!schema) throw new Error("Pick a field set first.");
       setStage("analyzing");
       const fields: FieldDraft[] = schema.fields.map((f) => ({
@@ -51,6 +50,16 @@ export default function Upload({ onSaved }: { onSaved: () => void }) {
       setStage("review");
     } catch (e) { setError((e as Error).message); setStage("idle"); }
   }, [schema]);
+
+  const handleFile = useCallback(async (file: File) => {
+    setStage("checking"); setError(""); setListing(null);
+    try {
+      const p = await api.upload(file, file.name);
+      setPhoto(p);
+      if (p.quality === "blurry") { setStage("idle"); return; }   // warn first, spend nothing yet
+      await analyze(p);
+    } catch (e) { setError((e as Error).message); setStage("idle"); }
+  }, [analyze]);
 
   const save = async (status: "draft" | "saved") => {
     if (!listing) return;
@@ -77,7 +86,7 @@ export default function Upload({ onSaved }: { onSaved: () => void }) {
     if (f) handleFile(f);
   };
 
-  const blocked = photo && photo.quality === "blurry";
+  const soft = stage === "idle" && photo && photo.quality === "blurry";
 
   return (
     <div className="pt-6">
@@ -147,11 +156,14 @@ export default function Upload({ onSaved }: { onSaved: () => void }) {
         </div>
       )}
 
-      {blocked && (
+      {soft && (
         <div className="mt-10 max-w-sm mx-auto text-center">
           <PhotoQualityBadge quality={photo!.quality} />
           <p className="text-sm mt-3 leading-relaxed" style={{ color: "var(--ink-2)" }}>{photo!.warning}</p>
-          <div className="mt-6"><Button variant="primary" onClick={() => fileRef.current?.click()}>Try another photo</Button></div>
+          <div className="mt-6 flex justify-center gap-2">
+            <Button variant="primary" onClick={() => analyze(photo!)}>Analyze anyway</Button>
+            <Button onClick={() => fileRef.current?.click()}>Try another photo</Button>
+          </div>
         </div>
       )}
     </div>
