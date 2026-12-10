@@ -14,8 +14,8 @@ from the original, before the photo ever reaches the API:
 
 The check measures sharpness, and the score also falls with brightness: the
 12% copy is under the default floor of 200. On this photo the model still read
-the brand on every copy under the floor except heavy blur (blur sigma 1 and 2,
-12% brightness), which is why the check warns and never refuses.
+the brand on every copy under the floor (blur sigma 1 and 2, 12% brightness)
+except heavy blur, which is why the check warns and never refuses.
 
 BLUR_MIN_SHARPNESS = 200 is a default, not a calibrated threshold. The repo
 does not record how it was chosen. Tune it on your own photos, see .env.example.
@@ -56,7 +56,7 @@ def inspect(data: bytes, min_sharpness: float) -> PhotoInfo:
     s = round(sharpness(img), 1)   # rounded once, so the score shown and the score stored agree
     if s < min_sharpness:
         quality = "blurry"
-        warning = (f"Sharpness {s:.0f}, under the floor of {min_sharpness:.0f}. The floor is a "
+        warning = (f"Sharpness {s:.1f}, under the floor of {min_sharpness:g}. The floor is a "
                    f"default that has not been calibrated, and the score also falls in dim "
                    f"light, so the model may still read this photo. Analyze it anyway, or "
                    f"retake it in focus and in good light.")
@@ -84,7 +84,7 @@ if __name__ == "__main__":
     assert blurred.quality == "blurry", f"blurred checkerboard judged {blurred.quality} ({blurred.sharpness})"
     assert blurred.sharpness < sharp.sharpness / 10, "blur should drop sharpness by an order of magnitude"
     assert blurred.warning and not sharp.warning
-    assert f"Sharpness {blurred.sharpness:.0f}," in blurred.warning, blurred.warning
+    assert f"Sharpness {blurred.sharpness:.1f}," in blurred.warning, blurred.warning
 
     bad = None
     try:

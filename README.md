@@ -183,9 +183,10 @@ decide, rather than refusing. The three sample photos score 3864.0 (bottle),
 1063.5 (backpack) and 149.5 (grinder), so the grinder sample also gets the
 warning at the default.
 
-`docs/blur-darkness-results.txt` and `.json` were written on 10 December, when
-the app still refused photos under the floor, so they say "refused" and
-`gate_refuses`. Run now, the script writes "warns" and `under_floor`.
+`docs/blur-darkness-results.txt` and `.json` were written before this change,
+when the app still refused photos under the floor, so they say "refused",
+"accepted" and `gate_refuses`. Run now, the script writes "warns", "passes" and
+`under_floor`.
 
 `.venv/bin/python -m backend.quality` re-checks the score itself against a
 synthetic sharp/blurred pair on every run.

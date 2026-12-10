@@ -93,7 +93,7 @@ def main() -> None:
                         files={"file": ("b.jpg", jpeg_bytes(sharp=False), "image/jpeg")}).json()
         assert blurry["quality"] == "blurry" and blurry["warning"]
         assert blurry["sharpness"] < photo["sharpness"] / 10
-        assert f"Sharpness {blurry['sharpness']:.0f}," in blurry["warning"], "the warning must show the score"
+        assert f"Sharpness {blurry['sharpness']:.1f}," in blurry["warning"], "the warning must show the stored score"
         assert "won't be sent" not in blurry["warning"], "a soft photo is warned about, not refused"
 
         assert c.post("/api/photos",

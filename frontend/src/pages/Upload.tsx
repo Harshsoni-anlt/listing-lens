@@ -52,7 +52,7 @@ export default function Upload({ onSaved }: { onSaved: () => void }) {
   }, [schema]);
 
   const handleFile = useCallback(async (file: File) => {
-    setStage("checking"); setError(""); setListing(null);
+    setStage("checking"); setError(""); setListing(null); setPhoto(null);
     try {
       const p = await api.upload(file, file.name);
       setPhoto(p);
