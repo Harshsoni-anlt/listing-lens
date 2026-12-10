@@ -64,7 +64,9 @@ One photo per listing, one user, no login. The full list is under
 
 ## Why it exists
 
-**Upload a photo. Get a listing.** Runs on a laptop, costs nothing.
+**Upload a photo. Get a listing.** It runs on a laptop. Each analyzed photo is
+one call to the Gemini API under your own key (free tier, no card when I set
+this up), so the free tier's request limits apply.
 
 A small seller has a product and a phone. What they don't have is twenty
 minutes per item to write a title, a category, a description, and translate
