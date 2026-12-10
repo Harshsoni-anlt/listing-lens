@@ -64,7 +64,12 @@ One photo per listing, one user, no login. The full list is under
 
 ## Why it exists
 
-**Upload a photo. Get a listing.** Runs on a laptop, costs nothing.
+**Upload a photo. Get a listing.** It runs on a laptop. A photo that passes
+the sharpness check is one call to the Gemini API under your own key. On a
+free-tier key (no card when I set this up), Google's free-tier request limits
+apply. A failed call is tried up to three more times, with a pause after each
+failure, unless the API rejected the request or the key outright; then the app
+shows the error.
 
 A small seller has a product and a phone. What they don't have is twenty
 minutes per item to write a title, a category, a description, and translate
@@ -225,7 +230,7 @@ Run `./run.sh` once first so `.venv` exists. None need an API key or a network.
 Each stands alone — no shared runtime, no shared database. What carries
 across is the discipline, not the architecture: answers cite real evidence,
 limitations go in the README, you bring your own data, and it runs on a
-laptop for nothing.
+laptop with a free-tier API key.
 
 ## License
 
