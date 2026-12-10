@@ -1,0 +1,8 @@
+2026-12-10  photo data/sample/bottle.jpg  model gemini-3.5-flash-lite  gate floor 200  opencv 5.0.0
+condition              sharpness  gate      brand             conf  seen in photo
+original                  3864.0  accepted  Niksun            0.95  True
+blur sigma 1                92.0  refused   Niksun            0.95  True
+blur sigma 2                 7.4  refused   NIKSUN            0.90  True
+blur sigma 6 (heavy)         1.6  refused   Unknown           0.30  False
+brightness 50%             872.8  accepted  Niksun            0.95  True
+brightness 12%              57.0  refused   Niksun            0.95  True

@@ -1,0 +1,86 @@
+{
+  "date": "2026-12-10",
+  "model": "gemini-3.5-flash-lite",
+  "model_called": true,
+  "photo": "data/sample/bottle.jpg",
+  "fields": [
+    "title",
+    "category",
+    "material",
+    "color",
+    "brand",
+    "capacity_or_size",
+    "waterproof"
+  ],
+  "gate_floor": 200.0,
+  "jpeg_quality": 95,
+  "opencv": "5.0.0",
+  "conditions": [
+    {
+      "condition": "original",
+      "degradation": "none",
+      "parameter": null,
+      "sharpness": 3864.0,
+      "gate_refuses": false,
+      "brand": "Niksun",
+      "confidence": 0.95,
+      "visible_in_photo": true,
+      "tokens": 1749
+    },
+    {
+      "condition": "blur sigma 1",
+      "degradation": "gaussian_blur_sigma",
+      "parameter": 1.0,
+      "sharpness": 92.0,
+      "gate_refuses": true,
+      "brand": "Niksun",
+      "confidence": 0.95,
+      "visible_in_photo": true,
+      "tokens": 1723
+    },
+    {
+      "condition": "blur sigma 2",
+      "degradation": "gaussian_blur_sigma",
+      "parameter": 2.0,
+      "sharpness": 7.4,
+      "gate_refuses": true,
+      "brand": "NIKSUN",
+      "confidence": 0.9,
+      "visible_in_photo": true,
+      "tokens": 1723
+    },
+    {
+      "condition": "blur sigma 6 (heavy)",
+      "degradation": "gaussian_blur_sigma",
+      "parameter": 6.0,
+      "sharpness": 1.6,
+      "gate_refuses": true,
+      "brand": "Unknown",
+      "confidence": 0.3,
+      "visible_in_photo": false,
+      "tokens": 1715
+    },
+    {
+      "condition": "brightness 50%",
+      "degradation": "brightness_factor",
+      "parameter": 0.5,
+      "sharpness": 872.8,
+      "gate_refuses": false,
+      "brand": "Niksun",
+      "confidence": 0.95,
+      "visible_in_photo": true,
+      "tokens": 1743
+    },
+    {
+      "condition": "brightness 12%",
+      "degradation": "brightness_factor",
+      "parameter": 0.12,
+      "sharpness": 57.0,
+      "gate_refuses": true,
+      "brand": "Niksun",
+      "confidence": 0.95,
+      "visible_in_photo": true,
+      "tokens": 1738
+    }
+  ]
+}

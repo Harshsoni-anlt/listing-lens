@@ -95,9 +95,8 @@ def main() -> None:
         assert img.status_code == 200 and img.headers["content-type"] == "image/jpeg"
         assert c.get("/api/photos/9999/image").status_code == 404
 
-        # A blurry photo must never reach the model: the finding in
-        # docs/BRIEF.md is that blur is exactly the failure the model does
-        # NOT self-report, so it has to be caught before the call is spent.
+        # A photo under the floor must never reach the model, so the call
+        # is not spent.
         blocked = c.post("/api/analyze", json={
             "photo_id": blurry["id"], "schema_name": "Custom",
             "fields": [{"key": "title", "label": "Title", "kind": "text"}]})

@@ -54,9 +54,9 @@ GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
 MODEL = os.getenv("MODEL", "gemini-3.5-flash-lite")
 
 # --- Local quality gate ---
-# Laplacian-variance sharpness floor. Measured (docs/BRIEF.md): a heavily
-# blurred photo scores ~1.6, the original scores ~3864. This is a placeholder
-# pending calibration against more than the three photos it was measured on.
+# Laplacian-variance sharpness floor. Measured on one photo (README): the
+# heavily blurred copy scores ~1.6, the original ~3864. 200 is a default and
+# the repo does not record how it was chosen.
 BLUR_MIN_SHARPNESS = _float("BLUR_MIN_SHARPNESS", 200.0)
 
 # --- Limits ---
