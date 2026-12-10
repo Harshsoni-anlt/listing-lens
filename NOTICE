@@ -10,17 +10,21 @@ Third-party sample images
 
 data/sample/bottle.jpg
   "Niksun stainless steel water bottle.jpg", Jonathan Schilling
-  Wikimedia Commons, CC BY-SA 4.0
+  Wikimedia Commons, CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
   https://commons.wikimedia.org/wiki/File:Niksun_stainless_steel_water_bottle.jpg
+  Changed: resized from 4032x3024 to 960x720.
 
 data/sample/backpack.jpg
-  "Backpack small.jpg", Виктор В
-  Wikimedia Commons, CC BY-SA 4.0
+  "Backpack small.jpg", Виктор Пинчук
+  Wikimedia Commons, CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
   https://commons.wikimedia.org/wiki/File:Backpack_small.jpg
+  Changed: resized from 1730x1541 to 960x855.
 
 data/sample/grinder.jpg
-  "KitchenAid Meat Grinder.jpg", via Flickr
-  Wikimedia Commons, CC BY 2.0
+  "20070523 grinder pork", Jennifer (Flickr: jspatchwork)
+  CC BY 2.0, https://creativecommons.org/licenses/by/2.0/
+  https://www.flickr.com/photos/23126594@N00/510829921
+  Via Wikimedia Commons as "KitchenAid Meat Grinder.jpg":
   https://commons.wikimedia.org/wiki/File:KitchenAid_Meat_Grinder.jpg
 
 --------------------------------------------------------------------------------

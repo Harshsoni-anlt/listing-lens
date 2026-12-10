@@ -79,7 +79,7 @@ export default function Dashboard({ goto }: { goto: (p: "upload") => void }) {
         <Stat
           label="Correction rate"
           value={`${stats.correction_rate}%`}
-          hint="How often a human changed what the model returned"
+          hint="How often a human changed what the review screen showed"
           accent={stats.correction_rate <= 10 ? "var(--confirmed)" : "var(--warn)"}
         />
         <Stat label="Not confirmed" value={`${stats.not_confirmed_rate}%`}

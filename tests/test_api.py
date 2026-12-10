@@ -28,6 +28,7 @@ os.environ["SEED_DEMO"] = "0"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+from backend import config, vision  # noqa: E402
 from backend.app import app  # noqa: E402
 
 
@@ -124,6 +125,45 @@ def main() -> None:
         assert c.get("/api/listings/9999").status_code == 404
         assert c.put("/api/listings/9999", json={"values": [], "status": "saved"}).status_code == 404
         assert c.delete("/api/listings/9999").status_code == 404
+
+        # A correction is a change to what the review screen showed: the
+        # model's value after coerce, or blank where the photo didn't confirm
+        # it. The model call is a stand-in, so no key or network.
+        async def fake_analyse(image, mime_type, fields):
+            return ({"fields": {
+                "title": {"value": "  Steel bottle ", "visible_in_photo": True, "confidence": 0.9},
+                "qty": {"value": "12 pcs", "visible_in_photo": True, "confidence": 0.8},
+                "waterproof": {"value": "yes", "visible_in_photo": False, "confidence": 0.3}},
+                "description_en": "A steel bottle.", "description_hi": "स्टील की बोतल।"}, 42)
+
+        real = (config.provider_ready, vision.analyse)
+        config.provider_ready, vision.analyse = (lambda: (True, "")), fake_analyse
+        try:
+            res = c.post("/api/analyze", json={
+                "photo_id": photo["id"], "schema_name": "Custom", "fields": [
+                    {"key": "title", "label": "Title", "kind": "text"},
+                    {"key": "qty", "label": "Quantity", "kind": "number"},
+                    {"key": "waterproof", "label": "Waterproof", "kind": "bool"}]})
+        finally:
+            config.provider_ready, vision.analyse = real
+        assert res.status_code == 200, res.text
+        lid = res.json()["id"]
+        shown = {v["key"]: (v["id"], v["value"]) for v in res.json()["values"]}
+        assert shown["qty"][1] == "12" and shown["waterproof"][1] == ""
+
+        def save_and_rate(**typed):
+            values = [{"value_id": i, "value": typed.get(k, v)} for k, (i, v) in shown.items()]
+            r = c.put(f"/api/listings/{lid}", json={"values": values, "status": "saved"})
+            assert r.status_code == 200, r.text
+            return c.get("/api/stats").json()["correction_rate"]
+
+        assert save_and_rate() == 0, "saving the screen as shown is not a correction"
+        assert save_and_rate(qty=" 12 ") == 0, "the backend's own tidying is not a correction"
+        assert save_and_rate(title="Steel flask") == 33.3, "one of three fields changed"
+        assert save_and_rate(waterproof="true") == 33.3, \
+            "filling a field the photo didn't confirm is a correction"
+        assert save_and_rate() == 0, "changing it back undoes the correction"
+        assert c.delete(f"/api/listings/{lid}").status_code == 200
 
         # Sending is off until a webhook is configured, and nothing here may
         # depend on another project being installed.

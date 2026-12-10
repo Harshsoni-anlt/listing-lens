@@ -63,7 +63,8 @@ BLUR_MIN_SHARPNESS = _float("BLUR_MIN_SHARPNESS", 200.0)
 MAX_UPLOAD_MB = _int("MAX_UPLOAD_MB", 15)
 
 # Fill one listing automatically on first run so the app opens with a working
-# example instead of an empty page. One API call. Set 0 to start clean.
+# example instead of an empty page. One API call, retried up to three times
+# if it fails. Set 0 to start clean.
 SEED_DEMO = os.getenv("SEED_DEMO", "1").lower() not in ("0", "false", "no", "off")
 
 # --- Optional: route saved listings downstream ----------------------------

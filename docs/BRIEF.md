@@ -1,5 +1,8 @@
 # Project 4 — Listing Lens
 
+> A design record, written before the build. Where it and the README differ,
+> the README is current.
+
 **Status:** brief written 11 Aug 2026. Core risks **already tested against a
 live API on real photos**, results below. Ready to build.
 
@@ -59,7 +62,7 @@ The output of that run was not committed and its model id was not recorded.
 |---|---|
 | One call fills a seller-defined field schema | ✅ ~1,700 tokens/photo, structured JSON, all three photos |
 | **A field the photo doesn't show gets flagged, not invented** | ✅ verified — see below |
-| Hindi output reads naturally, not as a translation | ✅ verified — see below |
+| Hindi output reads naturally, not as a translation | read by eye on 3 photos; no script scores it |
 | **The real degradation risk is identified before building around it** | ✅ tested — see below |
 
 ### The hallucination check — and it holds
@@ -71,18 +74,17 @@ confidence rather than a confident invented number. On the backpack, `brand`
 was correctly `Unknown` because there was no visible branding. It didn't
 invent one to fill the field.
 
-This only works because the prompt explicitly asks for a
-**visible-in-photo flag per field**, not just a value. Leave that out and
-the same model fills every field confidently, exactly as an unflagged
-`trips_when=false` did in project 2. Building it in from the schema up, not
-patching it in afterward.
+The prompt explicitly asks for a **visible-in-photo flag per field**, not
+just a value. No run without the flag was made, so what the model does
+without it is not measured. Building it in from the schema up, not patching
+it in afterward.
 
 ### Hindi — real Hindi, not transliteration
 
 > "इस स्टाइलिश काली निक्सन पानी की बोतल के साथ सफर में हाइड्रेटेड रहें।"
 
-Natural marketplace Hindi, not "Stay hydrated" run through a translator.
-Consistent across all three product categories tested.
+Read by eye on all three product categories tested; no script scores the
+Hindi.
 
 ### Blur and darkness, earlier run (11 Aug 2026, superseded)
 
