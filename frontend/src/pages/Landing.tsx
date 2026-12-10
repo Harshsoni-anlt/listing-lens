@@ -35,7 +35,7 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
           A small seller has a product and a phone, not twenty minutes to write a title,
           a category and a Hindi description for every item. You define the listing
           fields — this is the third project in the series running that pattern. Every
-          value states plainly whether the photo actually confirms it, instead of a
+          value states plainly whether the model saw it in the photo, instead of a
           confident guess dressed up as a fact.
         </p>
 
@@ -45,7 +45,7 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
                   style={{ background: "var(--accent)", color: "var(--accent-ink)" }}>
             Analyze a photo
           </button>
-          <span className="text-xs" style={{ color: "var(--ink-muted)" }}>no card, no server, ₹0</span>
+          <span className="text-xs" style={{ color: "var(--ink-muted)" }}>₹0 on a free-tier key, no hosted server</span>
         </div>
 
         <div className="mt-16">
@@ -53,10 +53,9 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
               style={{ color: "var(--ink-muted)", letterSpacing: ".06em" }}>
             What's measured, not assumed
           </h2>
-          <Row label="Hallucination check" value="Unconfirmed specs flagged, not invented" />
+          <Row label="Hallucination check" value="Unconfirmed specs flagged on 3 photos, one run each" />
           <Row label="Blur and darkness" value="Heavy blur lost the brand on the one photo measured" />
           <Row label="Local quality gate" value="Laplacian-variance sharpness, before any API call" />
-          <Row label="Hindi output" value="Natural marketplace Hindi, not translated English" />
         </div>
 
         <div className="mt-16">
@@ -90,7 +89,7 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
           </ul>
           <p className="text-xs mt-4 leading-relaxed" style={{ color: "var(--ink-muted)" }}>
             Each stands alone. No shared runtime, no shared database — the thread across
-            them is discipline, not architecture: evidence-cited answers, limitations
+            them is discipline, not architecture: answers that flag what the input didn't show, limitations
             stated in the README, bring your own data.
           </p>
         </div>

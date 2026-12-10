@@ -22,8 +22,8 @@ Ctrl-C, put your Gemini key in `.env` (<https://aistudio.google.com/apikey>)
 and run `./run.sh` again. A key is `GEMINI_API_KEY` or `GOOGLE_API_KEY`, read
 from this folder's `.env` or your shell.
 
-`run.sh` needs Python 3.11 or newer, and Node 18, 20 or 22+ with npm (what
-Vite 6 asks for). The first run creates `.venv` and `.env`, installs the Python
+`run.sh` needs Python 3.11 or newer, and Node 20 or 22+ with npm (what
+Tailwind 4 and Vite 6 ask for). The first run creates `.venv` and `.env`, installs the Python
 and UI dependencies, then starts the API on port 8002 and the UI on port 5175.
 
 ## First use
@@ -39,9 +39,11 @@ works too. `data/sample/grinder.jpg` scores 149.5 and is refused at the default
 sharpness floor of 200.
 
 On a start with a key set and no listings yet, the app analyzes the bundled
-bottle photo once, which costs one API call. If every required field comes
-back confirmed it is saved and shows under "Listings"; otherwise it is kept as
-a draft. Without a key, upload and the sharpness check still work, and analyze
+bottle photo once: one API call, retried up to three times if it fails. If
+every required field comes back confirmed it is saved and shows under
+"Listings"; otherwise it is kept as a draft, which no screen lists yet
+(`GET /api/listings?status=draft` returns it). Without a key, upload and the
+sharpness check still work, and analyze
 answers with a message saying where to put the key.
 
 ## Measured limits
@@ -78,8 +80,8 @@ get skipped, or copy-pasted from a competitor, or left as "Product 1 — see
 photo."
 
 Define the fields you want filled. Drop a photo. Every field comes back —
-each one flagged with whether the photo actually confirms it, in English and
-Hindi.
+each one flagged with whether the model saw it in the photo — with a
+description in English and Hindi.
 
 ---
 
@@ -96,15 +98,16 @@ The field list becomes the model's response schema at request time
 a saved form by ID), so a preset can be edited or deleted without ever
 breaking a listing already built from it.
 
-## Every value states its own evidence
+## Every value carries a seen/not-seen flag
 
-Not a soft "confidence score" — a plain flag. Asked for `waterproof` and
-`capacity_or_size` — two things a photo essentially never proves — the model
-returns `visible_in_photo: false` on every real photo tested, rather than a
-confident invented number. On a backpack with no visible logo, `brand` came
-back `Unknown` instead of a guessed name.
+Not a soft "confidence score" — a plain flag, and the model's own report.
+Asked for `waterproof` and `capacity_or_size` — two things a photo essentially
+never proves — the model returned `visible_in_photo: false` on all three
+sample photos, one call each (`scripts/measure_extraction_risk.py`, with its
+own prompt), rather than a confident invented number. On a backpack with no
+visible logo, `brand` came back `Unknown` instead of a guessed name.
 
-| Field | Value | Confirmed by photo? |
+| Field | Value | Seen in photo? |
 |---|---|---|
 | Title | Niksun Black Water Bottle | ✅ |
 | Category | Water Bottle | ✅ |
@@ -113,11 +116,9 @@ back `Unknown` instead of a guessed name.
 | Capacity / size | — | ❌ not visible |
 | Waterproof | — | ❌ not visible |
 
-This only works because the prompt asks for a **visible-in-photo flag per
-field**, not just a value. Leave that out and the same model fills every
-field confidently — same fix shape as the `n/a` state in project 2 and
-heard/not-heard in project 3: build the flag into the schema from the start,
-not patch it in after finding the bug.
+The prompt asks for a **visible-in-photo flag per field**, not just a value:
+the same design as the `n/a` state in project 2 and heard/not-heard in
+project 3, built into the schema from the start.
 
 ## Blur and darkness, measured on one photo
 
@@ -183,15 +184,16 @@ synthetic sharp/blurred pair on every run.
 
 ## The stack, and what it costs
 
-| Layer | Choice | Cost |
+| Layer | Choice | Cost on a free-tier key |
 |---|---|---|
 | Vision + Hindi generation | Gemini Flash-Lite, image inline | ₹0, no card |
 | Sharpness gate | OpenCV, local (Laplacian variance) | ₹0 |
 | Storage | SQLite | ₹0 |
 | UI | React + Vite + Tailwind | ₹0 |
 
-**One call fills every field and writes both descriptions together** — around
-1,700 tokens per photo on the measured samples.
+**One call fills every field and writes both descriptions together**: about
+1,700 to 1,750 tokens for `bottle.jpg` with the bottle field set
+(`docs/blur-darkness-results.json`). It varies with the fields.
 
 ## Honest limitations
 
@@ -228,10 +230,11 @@ Run `./run.sh` once first so `.venv` exists. None need an API key or a network.
 | **4** | **Listing Lens** *(this repo)* | **Image · text** | Built |
 
 Each stands alone — no shared runtime, no shared database. What carries
-across is the discipline, not the architecture: answers cite real evidence,
-limitations go in the README, you bring your own data, and it runs on a
-laptop with a free-tier API key.
+across is the discipline, not the architecture: answers flag what the input
+didn't show, limitations go in the README, you bring your own data, and it
+runs on a laptop with a free-tier API key.
 
 ## License
 
-Apache 2.0. See [NOTICE](NOTICE) for sample-image attribution.
+The code is Apache 2.0. The sample images keep their own Creative Commons
+licences; see [NOTICE](NOTICE).

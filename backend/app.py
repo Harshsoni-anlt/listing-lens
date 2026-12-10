@@ -421,9 +421,14 @@ def save_listing(listing_id: int, body: SaveIn) -> dict:
         cur = by_id.get(edit.value_id)
         if not cur:
             continue
-        # `corrected` is only true when a human actually changed it, which
-        # makes the correction rate a real number rather than a guess.
-        changed = (edit.value or "") != (cur["value_model"] or "")
+        # A correction is a change to what the review screen showed: the
+        # model's value after coerce, or blank where the photo didn't confirm
+        # it. Rebuilt from what analyze kept, so an earlier draft save doesn't
+        # move the baseline, and compared after the same coerce, so tidying
+        # alone is not a correction.
+        shown = (vision.coerce(cur["kind"], cur["value_model"] or "", cur["options"])
+                 if cur["visible_in_photo"] else "")
+        changed = vision.coerce(cur["kind"], edit.value or "", cur["options"]) != shown
         db.execute("UPDATE listing_values SET value=?, corrected=? WHERE id=?",
                    (edit.value, int(changed), cur["id"]))
 
