@@ -130,6 +130,9 @@ made from a measurement, not a guess. Threshold and calibration happen at
 build time the same way FieldNote's noise gate was calibrated: against real
 degraded samples, not a number picked in advance.
 
+> **Added 14 Dec 2026.** That calibration was not done. The floor of 200 is a
+> default, and the repo does not record how it was chosen.
+
 ## Scope
 
 **In, for v1**

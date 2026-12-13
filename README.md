@@ -205,7 +205,13 @@ synthetic sharp/blurred pair on every run.
   200 and the repo does not record how that was chosen. It is not calibrated
   at scale, and one bundled sample falls under it.
 - **No marketplace-specific formatting.** Export is generic CSV/JSON/webhook;
-  fitting a specific marketplace's schema is a later problem.
+  fitting a specific marketplace's schema is a later problem. Each row starts
+  with the listing's own columns (`id`, `schema`, `created_at`, `description_en`,
+  `description_hi`), then one column per field key. A field whose key is one of
+  those names is exported as `field_<key>` (with another `field_` in front if
+  a field already has that name). Names are worked out across all saved
+  listings, so such a renamed column can move when a listing with a field of
+  that name is saved.
 - **Single user.** SQLite, one process, no auth.
 - **Hindi only.** The bilingual description is English + Hindi; no other
   languages are wired up.

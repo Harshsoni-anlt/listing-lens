@@ -8,9 +8,12 @@ The logic with teeth has its own self-checks:
     python -m backend.vision     runtime schema, prompt, coercion
 """
 
+import csv
+import io
 import os
 import sys
 import tempfile
+import types
 from pathlib import Path
 
 import cv2
@@ -26,9 +29,11 @@ os.environ["DB_PATH"] = str(Path(_tmp) / "test.db")
 # spend an API call on every test run.
 os.environ["SEED_DEMO"] = "0"
 
+import httpx  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from backend import config, vision  # noqa: E402
+from backend import config, db, vision  # noqa: E402
+import backend.app as app_module  # noqa: E402
 from backend.app import app  # noqa: E402
 
 
@@ -171,6 +176,99 @@ def main() -> None:
 
         s = c.get("/api/stats").json()
         assert s["listings"] == 0 and s["correction_rate"] == 0
+
+        # A field key can be one of the listing's own column names. It never
+        # takes that column in an export, and Send marks exactly what it
+        # posted. The model call and the webhook are stand-ins.
+        async def keyed_analyse(image, mime_type, fields):
+            return ({"fields": {k: {"value": v, "visible_in_photo": True, "confidence": 0.9}
+                                for k, v in (("id", "SKU-9"), ("schema", "v2"), ("field_id", "F-1"))},
+                     "description_en": "A steel bottle.", "description_hi": "स्टील की बोतल।"}, 42)
+
+        def saved_listing() -> int:
+            real = (config.provider_ready, vision.analyse)
+            config.provider_ready, vision.analyse = (lambda: (True, "")), keyed_analyse
+            try:
+                res = c.post("/api/analyze", json={
+                    "photo_id": photo["id"], "schema_name": "Custom",
+                    "fields": [{"key": k, "label": k, "kind": "text"} for k in ("id", "schema", "field_id")]})
+            finally:
+                config.provider_ready, vision.analyse = real
+            assert res.status_code == 200, res.text
+            new = res.json()["id"]
+            assert c.put(f"/api/listings/{new}", json={"values": [], "status": "saved"}).status_code == 200
+            return new
+
+        lid = saved_listing()
+
+        row = c.get("/api/listings/export.json").json()[0]
+        assert row["id"] == lid and row["schema"] == "Custom", "a field key never takes a listing column"
+        assert (row["field_field_id"], row["field_schema"], row["field_id"]) == ("SKU-9", "v2", "F-1")
+        csvr = c.get("/api/listings/export.csv").text
+        assert csvr.splitlines()[0] == ("id,schema,created_at,description_en,description_hi,"
+                                        "field_field_id,field_schema,field_id")
+        assert next(csv.DictReader(io.StringIO(csvr)))["id"] == str(lid)
+
+        def send(status: int = 200, refused: bool = False):
+            """POST /api/listings/send to a stand-in webhook: the response, and the rows it got."""
+            posted = []
+
+            class Client:
+                def __init__(self, **_):
+                    pass
+
+                async def __aenter__(self):
+                    return self
+
+                async def __aexit__(self, *_):
+                    return False
+
+                async def post(self, url, json=None, headers=None):
+                    if refused:
+                        raise httpx.ConnectError("connection refused")
+                    posted.append(json)
+                    return types.SimpleNamespace(status_code=status, text="")
+
+            real = (config.RECORD_WEBHOOK_URL, app_module.httpx)
+            config.RECORD_WEBHOOK_URL = "http://127.0.0.1:9/hook"
+            app_module.httpx = types.SimpleNamespace(AsyncClient=Client, RequestError=httpx.RequestError)
+            try:
+                r = c.post("/api/listings/send")
+            finally:
+                config.RECORD_WEBHOOK_URL, app_module.httpx = real
+            return r, (posted[0]["listings"] if posted else None)
+
+        def exported(listing_id: int | None = None) -> bool:
+            return bool(c.get(f"/api/listings/{listing_id or lid}").json()["exported_at"])
+
+        r, _ = send(status=500)
+        assert r.status_code == 502 and not exported(), "a failed send leaves the listing unexported"
+        r, _ = send(refused=True)
+        assert r.status_code == 502 and not exported(), "an unreachable webhook leaves it unexported"
+        r, rows = send()
+        assert r.status_code == 200 and r.json()["sent"] == 1, r.text
+        assert [x["id"] for x in rows] == [lid] and rows[0]["field_field_id"] == "SKU-9"
+        assert exported(), "a posted listing is marked exported"
+        r, rows = send()
+        assert r.json()["sent"] == 0 and rows is None, "nothing is sent twice"
+
+        # Send marks only rows it posted: of two pending listings, the one
+        # missing from the export rows is neither posted nor marked, and an
+        # empty batch posts nothing.
+        db.execute("UPDATE listings SET exported_at=NULL WHERE id=?", (lid,))
+        other = saved_listing()
+        real_flat = app_module._flat
+        app_module._flat = lambda: (lambda cols, rows: (cols, [x for x in rows if x["id"] == other]))(*real_flat())
+        try:
+            r, rows = send()
+            assert r.json()["sent"] == 1 and [x["id"] for x in rows] == [other], r.text
+            assert exported(other) and not exported(), "a listing that was not posted stays unexported"
+            r, rows = send()
+        finally:
+            app_module._flat = real_flat
+        assert r.json()["sent"] == 0 and rows is None and not exported(), r.text
+        assert c.delete(f"/api/listings/{other}").status_code == 200
+        assert c.delete(f"/api/listings/{lid}").status_code == 200
 
         assert c.delete(f"/api/photos/{photo['id']}").status_code == 200
         assert c.delete(f"/api/photos/{photo['id']}").status_code == 404
