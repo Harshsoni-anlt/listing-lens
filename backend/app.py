@@ -311,6 +311,27 @@ async def analyze(req: AnalyzeIn) -> dict:
 # first, GET /api/listings/export.csv would be read as listing_id="export.csv"
 # and 422 — the same route-order gotcha as the earlier projects in this series.
 
+# The listing's own export columns. A field key can be any of these names
+# ("id" is a natural one), so _columns() moves a field that would take one.
+LISTING_COLUMNS = ["id", "schema", "created_at", "description_en", "description_hi"]
+
+
+def _columns(keys: list[str]) -> dict[str, str]:
+    """Export column per field key. A key that matches one of the listing's own
+    columns becomes field_<key>, with another field_ in front while that name
+    is taken too. Every other key keeps its name."""
+    used = set(LISTING_COLUMNS) | {k for k in keys if k not in LISTING_COLUMNS}
+    cols = {}
+    for k in keys:
+        col = k
+        if k in LISTING_COLUMNS:
+            while col in used:
+                col = f"field_{col}"
+            used.add(col)
+        cols[k] = col
+    return cols
+
+
 def _flat() -> tuple[list[str], list[dict]]:
     listings = list_listings(status="saved", limit=1000)
     keys: list[str] = []
@@ -318,14 +339,14 @@ def _flat() -> tuple[list[str], list[dict]]:
         for v in entry["values"]:
             if v["key"] not in keys:
                 keys.append(v["key"])
+    cols = _columns(keys)
     rows = []
     for entry in listings:
         full = get_listing(entry["id"])
-        row = {"id": full["id"], "schema": full["schema_name"], "created_at": full["created_at"],
-               "description_en": full["description_en"], "description_hi": full["description_hi"]}
-        row.update({v["key"]: v["value"] for v in full["values"]})
+        row = {col: full["schema_name" if col == "schema" else col] for col in LISTING_COLUMNS}
+        row.update({cols[v["key"]]: v["value"] for v in full["values"]})
         rows.append(row)
-    return ["id", "schema", "created_at", "description_en", "description_hi", *keys], rows
+    return [*LISTING_COLUMNS, *cols.values()], rows
 
 
 @app.get("/api/listings/export.csv")
@@ -356,7 +377,10 @@ async def send_listings() -> dict:
         return {"sent": 0, "detail": "Nothing new to send."}
     _, rows = _flat()
     ids = {entry["id"] for entry in pending}
-    payload = {"source": "listing-lens", "listings": [r for r in rows if r["id"] in ids]}
+    batch = [r for r in rows if r["id"] in ids]
+    if not batch:
+        return {"sent": 0, "detail": "Nothing new to send."}
+    payload = {"source": "listing-lens", "listings": batch}
     headers = ({"Authorization": f"Bearer {config.RECORD_WEBHOOK_TOKEN}"}
                if config.RECORD_WEBHOOK_TOKEN else {})
     try:
@@ -366,9 +390,10 @@ async def send_listings() -> dict:
         raise HTTPException(502, f"Could not reach the webhook: {e}")
     if resp.status_code >= 300:
         raise HTTPException(502, f"Webhook returned HTTP {resp.status_code}: {resp.text[:200]}")
+    # Mark only what was posted.
     db.executemany("UPDATE listings SET exported_at=datetime('now') WHERE id=?",
-                   [(i,) for i in ids])
-    return {"sent": len(ids), "status": resp.status_code}
+                   [(r["id"],) for r in batch])
+    return {"sent": len(batch), "status": resp.status_code}
 
 
 @app.get("/api/listings")
