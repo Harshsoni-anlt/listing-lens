@@ -51,11 +51,14 @@ answers with a message saying where to put the key.
 
 - **The sharpness warning is not calibrated.** A photo scoring under
   `BLUR_MIN_SHARPNESS` (default 200, Laplacian variance) gets a warning with its
-  score before any API call, and you choose whether to analyze it. The repo does
-  not record how 200 was chosen, and the score also falls in dim light, so the
-  warning can fire on photos the model reads well. The bundled samples score
-  3864.0 (bottle), 1063.5 (backpack) and 149.5 (grinder), so the grinder gets
-  the warning. Tune the floor on your own photos in `.env`.
+  score before any API call, and you choose whether to analyze it. A listing
+  made from such a photo keeps that warning: listing reads and the CSV, JSON and
+  webhook exports carry it as `sharpness_warning`, an empty string (an empty
+  CSV cell) when there was none. The repo does not record how 200 was chosen,
+  and the score also falls in dim light, so the warning can fire on photos the
+  model reads well. The bundled samples score 3864.0 (bottle), 1063.5 (backpack)
+  and 149.5 (grinder), so the grinder gets the warning. Tune the floor on your
+  own photos in `.env`.
 - **Blur and darkness were measured on one photo only.** The figures are under
   [Blur and darkness, measured on one photo](#blur-and-darkness-measured-on-one-photo).
 - **The flag is the model's own report.** It was checked once, on the three
@@ -217,11 +220,11 @@ synthetic sharp/blurred pair on every run.
 - **No marketplace-specific formatting.** Export is generic CSV/JSON/webhook;
   fitting a specific marketplace's schema is a later problem. Each row starts
   with the listing's own columns (`id`, `schema`, `created_at`, `description_en`,
-  `description_hi`), then one column per field key. A field whose key is one of
-  those names is exported as `field_<key>` (with another `field_` in front if
-  a field already has that name). Names are worked out across all saved
-  listings, so such a renamed column can move when a listing with a field of
-  that name is saved.
+  `description_hi`, `sharpness_warning`), then one column per field key. A field
+  whose key is one of those names is exported as `field_<key>` (with another
+  `field_` in front if a field already has that name). Names are worked out
+  across all saved listings, so such a renamed column can move when a listing
+  with a field of that name is saved.
 - **Single user.** SQLite, one process, no auth.
 - **Hindi only.** The bilingual description is English + Hindi; no other
   languages are wired up.

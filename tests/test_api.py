@@ -122,6 +122,36 @@ def main() -> None:
         assert csvr.status_code == 200 and csvr.text.startswith("id,schema")
         assert c.get("/api/listings/export.json").json() == []
         assert c.get("/api/listings/9999").status_code == 404
+
+        def send(status: int = 200, refused: bool = False):
+            """POST /api/listings/send to a stand-in webhook: the response, and the rows it got."""
+            posted = []
+
+            class Client:
+                def __init__(self, **_):
+                    pass
+
+                async def __aenter__(self):
+                    return self
+
+                async def __aexit__(self, *_):
+                    return False
+
+                async def post(self, url, json=None, headers=None):
+                    if refused:
+                        raise httpx.ConnectError("connection refused")
+                    posted.append(json)
+                    return types.SimpleNamespace(status_code=status, text="")
+
+            real = (config.RECORD_WEBHOOK_URL, app_module.httpx)
+            config.RECORD_WEBHOOK_URL = "http://127.0.0.1:9/hook"
+            app_module.httpx = types.SimpleNamespace(AsyncClient=Client, RequestError=httpx.RequestError)
+            try:
+                r = c.post("/api/listings/send")
+            finally:
+                config.RECORD_WEBHOOK_URL, app_module.httpx = real
+            return r, (posted[0]["listings"] if posted else None)
+
         assert c.put("/api/listings/9999", json={"values": [], "status": "saved"}).status_code == 404
         assert c.delete("/api/listings/9999").status_code == 404
 
@@ -149,6 +179,7 @@ def main() -> None:
         lid = res.json()["id"]
         shown = {v["key"]: (v["id"], v["value"]) for v in res.json()["values"]}
         assert shown["qty"][1] == "12" and shown["waterproof"][1] == ""
+        assert res.json()["sharpness_warning"] == "", "a sharp photo's listing records no warning"
 
         def save_and_rate(**typed):
             values = [{"value_id": i, "value": typed.get(k, v)} for k, (i, v) in shown.items()]
@@ -162,6 +193,15 @@ def main() -> None:
         assert save_and_rate(waterproof="true") == 33.3, \
             "filling a field the photo didn't confirm is a correction"
         assert save_and_rate() == 0, "changing it back undoes the correction"
+        # No warning is an empty string everywhere: reads, JSON, the webhook
+        # and an empty CSV cell, even for a photo row that holds NULL.
+        assert c.get("/api/listings/export.json").json()[0]["sharpness_warning"] == ""
+        assert next(csv.DictReader(io.StringIO(c.get("/api/listings/export.csv").text)))["sharpness_warning"] == ""
+        db.execute("UPDATE photos SET warning=NULL WHERE id=?", (photo["id"],))
+        assert c.get(f"/api/listings/{lid}").json()["sharpness_warning"] == ""
+        assert c.get("/api/listings").json()[0]["sharpness_warning"] == ""
+        assert c.get("/api/listings/export.json").json()[0]["sharpness_warning"] == ""
+        assert send()[1][0]["sharpness_warning"] == ""
         assert c.delete(f"/api/listings/{lid}").status_code == 200
 
         # Sending is off until a webhook is configured, and nothing here may
@@ -199,38 +239,9 @@ def main() -> None:
         assert row["id"] == lid and row["schema"] == "Custom", "a field key never takes a listing column"
         assert (row["field_field_id"], row["field_schema"], row["field_id"]) == ("SKU-9", "v2", "F-1")
         csvr = c.get("/api/listings/export.csv").text
-        assert csvr.splitlines()[0] == ("id,schema,created_at,description_en,description_hi,"
+        assert csvr.splitlines()[0] == ("id,schema,created_at,description_en,description_hi,sharpness_warning,"
                                         "field_field_id,field_schema,field_id")
         assert next(csv.DictReader(io.StringIO(csvr)))["id"] == str(lid)
-
-        def send(status: int = 200, refused: bool = False):
-            """POST /api/listings/send to a stand-in webhook: the response, and the rows it got."""
-            posted = []
-
-            class Client:
-                def __init__(self, **_):
-                    pass
-
-                async def __aenter__(self):
-                    return self
-
-                async def __aexit__(self, *_):
-                    return False
-
-                async def post(self, url, json=None, headers=None):
-                    if refused:
-                        raise httpx.ConnectError("connection refused")
-                    posted.append(json)
-                    return types.SimpleNamespace(status_code=status, text="")
-
-            real = (config.RECORD_WEBHOOK_URL, app_module.httpx)
-            config.RECORD_WEBHOOK_URL = "http://127.0.0.1:9/hook"
-            app_module.httpx = types.SimpleNamespace(AsyncClient=Client, RequestError=httpx.RequestError)
-            try:
-                r = c.post("/api/listings/send")
-            finally:
-                config.RECORD_WEBHOOK_URL, app_module.httpx = real
-            return r, (posted[0]["listings"] if posted else None)
 
         def exported(listing_id: int | None = None) -> bool:
             return bool(c.get(f"/api/listings/{listing_id or lid}").json()["exported_at"])
@@ -285,6 +296,17 @@ def main() -> None:
         assert soft.status_code == 200, soft.text
         assert sent, "the soft photo must reach the model call"
         assert soft.json()["values"][0]["value"] == "Steel bottle"
+        # The listing records the warning its photo was shown with, in every
+        # read and every export.
+        assert soft.json()["sharpness_warning"] == blurry["warning"]
+        assert c.put(f"/api/listings/{soft.json()['id']}",
+                     json={"values": [], "status": "saved"}).status_code == 200
+        assert c.get("/api/listings").json()[0]["sharpness_warning"] == blurry["warning"]
+        assert c.get("/api/listings/export.json").json()[0]["sharpness_warning"] == blurry["warning"]
+        csvr = c.get("/api/listings/export.csv").text
+        assert csvr.startswith("id,schema,created_at,description_en,description_hi,sharpness_warning,")
+        assert next(csv.DictReader(io.StringIO(csvr)))["sharpness_warning"] == blurry["warning"]
+        assert send()[1][0]["sharpness_warning"] == blurry["warning"]
         assert c.delete(f"/api/photos/{blurry['id']}").status_code == 200   # cascades its listing
         assert c.get("/api/listings").json() == []
 
