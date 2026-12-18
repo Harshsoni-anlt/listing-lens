@@ -87,14 +87,16 @@ export function Button({
   );
 }
 
-/** Sharp / blurry always ships as colour *plus* its word — never colour alone. */
+/** Always colour *plus* its word — never colour alone. The stored value is
+ *  "blurry", but the score also falls in dim light, so the word says what was
+ *  measured. */
 export function PhotoQualityBadge({ quality }: { quality: string }) {
   const color = quality === "sharp" ? "var(--confirmed)" : "var(--warn)";
   return (
-    <span className="inline-flex items-center gap-1.5 text-[11px] capitalize"
+    <span className="inline-flex items-center gap-1.5 text-[11px]"
           style={{ color: "var(--ink-muted)" }}>
       <span aria-hidden className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: color }} />
-      {quality}
+      {quality === "sharp" ? "Sharp" : "Low sharpness"}
     </span>
   );
 }

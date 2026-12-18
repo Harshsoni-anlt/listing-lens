@@ -96,9 +96,9 @@ Hindi.
 > 0.95 where the table below says 0.99, 0.10 and 0.98. At the heaviest blur
 > the model returned "Unknown" and marked the brand as not seen, so on this
 > photo it did report the loss. In that run the copy darkened to 12% scores
-> 57.0 and the gate refuses it at the default floor of 200, although the model
+> 57.0 and the gate refused it at the default floor of 200, although the model
 > read its brand at 0.95. No calibration of the floor was recorded: 200 is a
-> default.
+> default. The app now warns under the floor instead of refusing (README).
 
 Tested the two obvious ways a rushed phone photo goes wrong: heavy Gaussian
 blur, and a photo shot at ~12% of normal exposure (a dim stockroom, no

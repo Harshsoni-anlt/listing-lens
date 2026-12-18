@@ -55,7 +55,7 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
           </h2>
           <Row label="Hallucination check" value="Unconfirmed specs flagged on 3 photos, one run each" />
           <Row label="Blur and darkness" value="Heavy blur lost the brand on the one photo measured" />
-          <Row label="Local quality gate" value="Laplacian-variance sharpness, before any API call" />
+          <Row label="Local sharpness check" value="Warns on a low score before any API call, never refuses" />
         </div>
 
         <div className="mt-16">

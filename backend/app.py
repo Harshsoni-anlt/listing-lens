@@ -265,9 +265,6 @@ async def analyze(req: AnalyzeIn) -> dict:
     photo = db.one("SELECT * FROM photos WHERE id=?", (req.photo_id,))
     if not photo:
         raise HTTPException(404, "No such photo")
-    if photo["quality"] == "blurry":
-        raise HTTPException(400, photo["warning"]
-                            or "That photo is under the sharpness floor, so it won't be sent for analysis.")
     ok, why = config.provider_ready()
     if not ok:
         raise HTTPException(503, why)
@@ -313,7 +310,7 @@ async def analyze(req: AnalyzeIn) -> dict:
 
 # The listing's own export columns. A field key can be any of these names
 # ("id" is a natural one), so _columns() moves a field that would take one.
-LISTING_COLUMNS = ["id", "schema", "created_at", "description_en", "description_hi"]
+LISTING_COLUMNS = ["id", "schema", "created_at", "description_en", "description_hi", "sharpness_warning"]
 
 
 def _columns(keys: list[str]) -> dict[str, str]:
@@ -405,7 +402,8 @@ def list_listings(status: str | None = None, limit: int = Query(200, ge=1, le=10
     args.append(limit)
     rows = db.query(f"""
         SELECT l.id, l.schema_name, l.status, l.description_en, l.created_at, l.exported_at,
-               p.id AS photo_id, p.filename, p.quality AS photo_quality
+               p.id AS photo_id, p.filename, p.quality AS photo_quality,
+               COALESCE(p.warning, '') AS sharpness_warning
         FROM listings l JOIN photos p ON p.id = l.photo_id
         WHERE {' AND '.join(where)} ORDER BY l.id DESC LIMIT ?""", args)
     for entry in rows:
@@ -418,7 +416,8 @@ def list_listings(status: str | None = None, limit: int = Query(200, ge=1, le=10
 @app.get("/api/listings/{listing_id}")
 def get_listing(listing_id: int) -> dict:
     r = db.one("""
-        SELECT l.*, p.id AS photo_id, p.filename, p.quality AS photo_quality, p.sharpness
+        SELECT l.*, p.id AS photo_id, p.filename, p.quality AS photo_quality, p.sharpness,
+               COALESCE(p.warning, '') AS sharpness_warning
         FROM listings l JOIN photos p ON p.id = l.photo_id WHERE l.id=?""", (listing_id,))
     if not r:
         raise HTTPException(404, "No such listing")

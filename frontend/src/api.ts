@@ -118,7 +118,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     // FastAPI puts the human-readable reason in `detail`. These are things a
-    // person can act on — "too blurry", "still needed: Title" — so show them
+    // person can act on — "photo is larger than 15 MB", "still needed: Title" — so show them
     // rather than a status code.
     let detail = `Request failed (${res.status})`;
     try {

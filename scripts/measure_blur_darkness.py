@@ -4,7 +4,7 @@
 
 Takes one committed sample photo, makes blurred and darkened copies in memory,
 and puts each through the two things the app does with a photo: the local
-sharpness gate (backend.quality) and the analyze call (backend.vision), with
+sharpness check (backend.quality) and the analyze call (backend.vision), with
 the app's own built-in field list, prompt and response schema.
 
     python scripts/measure_blur_darkness.py --scores   # sharpness of each sample photo, no key
@@ -67,7 +67,7 @@ def scores() -> None:
     floor = config.BLUR_MIN_SHARPNESS
     for p in sorted(SAMPLES.glob("*.jpg")):
         info = quality.inspect(p.read_bytes(), floor)
-        verdict = "refused" if info.quality == "blurry" else "accepted"
+        verdict = "warns" if info.quality == "blurry" else "passes"
         print(f"{p.name:14s} sharpness {info.sharpness:8.1f}  gate at {floor:.0f}: {verdict}")
 
 
@@ -80,11 +80,11 @@ def measure(call_model: bool) -> None:
         data = degrade(original, kind, param)
         info = quality.inspect(data, floor)
         row = {"condition": name, "degradation": kind, "parameter": param,
-               "sharpness": info.sharpness, "gate_refuses": info.quality == "blurry",
+               "sharpness": info.sharpness, "under_floor": info.quality == "blurry",
                "brand": None, "confidence": None, "visible_in_photo": None, "tokens": None}
         if call_model:
-            # The gate is skipped on purpose: the question is what the model
-            # does with a photo the app would have stopped.
+            # The check is skipped on purpose: the question is what the model
+            # does with a photo the app warns about.
             try:
                 result, tokens = asyncio.run(vision.analyse(data, "image/jpeg", FIELDS))
                 brand = result["fields"]["brand"]
@@ -93,7 +93,7 @@ def measure(call_model: bool) -> None:
             except vision.VisionError as e:
                 row["error"] = str(e)[:300]
         rows.append(row)
-        gate = "refused" if row["gate_refuses"] else "accepted"
+        gate = "warns" if row["under_floor"] else "passes"
         if row["confidence"] is None:
             model = row.get("error") or "model not called"
         else:

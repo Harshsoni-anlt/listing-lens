@@ -4,7 +4,7 @@
     python tests/test_api.py
 
 The logic with teeth has its own self-checks:
-    python -m backend.quality    sharpness gate, garbage-bytes handling
+    python -m backend.quality    sharpness check, garbage-bytes handling
     python -m backend.vision     runtime schema, prompt, coercion
 """
 
@@ -82,7 +82,7 @@ def main() -> None:
             "name": "Custom v2", "fields": [{"key": "title", "label": "Title", "kind": "text"}]})
         assert upd.json()["name"] == "Custom v2" and len(upd.json()["fields"]) == 1
 
-        # --- Photos, and the sharpness gate -------------------------------
+        # --- Photos, and the sharpness warning ----------------------------
         up = c.post("/api/photos", files={"file": ("p.jpg", jpeg_bytes(sharp=True), "image/jpeg")})
         assert up.status_code == 200, up.text
         photo = up.json()
@@ -93,6 +93,8 @@ def main() -> None:
                         files={"file": ("b.jpg", jpeg_bytes(sharp=False), "image/jpeg")}).json()
         assert blurry["quality"] == "blurry" and blurry["warning"]
         assert blurry["sharpness"] < photo["sharpness"] / 10
+        assert f"Sharpness {blurry['sharpness']:.1f}," in blurry["warning"], "the warning must show the stored score"
+        assert "won't be sent" not in blurry["warning"], "a soft photo is warned about, not refused"
 
         assert c.post("/api/photos",
                       files={"file": ("x.txt", b"not an image", "text/plain")}).status_code == 400
@@ -100,14 +102,6 @@ def main() -> None:
         img = c.get(f"/api/photos/{photo['id']}/image")
         assert img.status_code == 200 and img.headers["content-type"] == "image/jpeg"
         assert c.get("/api/photos/9999/image").status_code == 404
-
-        # A photo under the floor must never reach the model, so the call
-        # is not spent.
-        blocked = c.post("/api/analyze", json={
-            "photo_id": blurry["id"], "schema_name": "Custom",
-            "fields": [{"key": "title", "label": "Title", "kind": "text"}]})
-        assert blocked.status_code == 400, blocked.status_code
-        assert blocked.json()["detail"], "a refusal has to say why"
 
         # --- Analyze guards (no key needed to check the refusals) --------
         r = c.post("/api/analyze", json={"photo_id": photo["id"], "schema_name": "x", "fields": []})
@@ -128,6 +122,36 @@ def main() -> None:
         assert csvr.status_code == 200 and csvr.text.startswith("id,schema")
         assert c.get("/api/listings/export.json").json() == []
         assert c.get("/api/listings/9999").status_code == 404
+
+        def send(status: int = 200, refused: bool = False):
+            """POST /api/listings/send to a stand-in webhook: the response, and the rows it got."""
+            posted = []
+
+            class Client:
+                def __init__(self, **_):
+                    pass
+
+                async def __aenter__(self):
+                    return self
+
+                async def __aexit__(self, *_):
+                    return False
+
+                async def post(self, url, json=None, headers=None):
+                    if refused:
+                        raise httpx.ConnectError("connection refused")
+                    posted.append(json)
+                    return types.SimpleNamespace(status_code=status, text="")
+
+            real = (config.RECORD_WEBHOOK_URL, app_module.httpx)
+            config.RECORD_WEBHOOK_URL = "http://127.0.0.1:9/hook"
+            app_module.httpx = types.SimpleNamespace(AsyncClient=Client, RequestError=httpx.RequestError)
+            try:
+                r = c.post("/api/listings/send")
+            finally:
+                config.RECORD_WEBHOOK_URL, app_module.httpx = real
+            return r, (posted[0]["listings"] if posted else None)
+
         assert c.put("/api/listings/9999", json={"values": [], "status": "saved"}).status_code == 404
         assert c.delete("/api/listings/9999").status_code == 404
 
@@ -155,6 +179,7 @@ def main() -> None:
         lid = res.json()["id"]
         shown = {v["key"]: (v["id"], v["value"]) for v in res.json()["values"]}
         assert shown["qty"][1] == "12" and shown["waterproof"][1] == ""
+        assert res.json()["sharpness_warning"] == "", "a sharp photo's listing records no warning"
 
         def save_and_rate(**typed):
             values = [{"value_id": i, "value": typed.get(k, v)} for k, (i, v) in shown.items()]
@@ -168,6 +193,15 @@ def main() -> None:
         assert save_and_rate(waterproof="true") == 33.3, \
             "filling a field the photo didn't confirm is a correction"
         assert save_and_rate() == 0, "changing it back undoes the correction"
+        # No warning is an empty string everywhere: reads, JSON, the webhook
+        # and an empty CSV cell, even for a photo row that holds NULL.
+        assert c.get("/api/listings/export.json").json()[0]["sharpness_warning"] == ""
+        assert next(csv.DictReader(io.StringIO(c.get("/api/listings/export.csv").text)))["sharpness_warning"] == ""
+        db.execute("UPDATE photos SET warning=NULL WHERE id=?", (photo["id"],))
+        assert c.get(f"/api/listings/{lid}").json()["sharpness_warning"] == ""
+        assert c.get("/api/listings").json()[0]["sharpness_warning"] == ""
+        assert c.get("/api/listings/export.json").json()[0]["sharpness_warning"] == ""
+        assert send()[1][0]["sharpness_warning"] == ""
         assert c.delete(f"/api/listings/{lid}").status_code == 200
 
         # Sending is off until a webhook is configured, and nothing here may
@@ -205,38 +239,9 @@ def main() -> None:
         assert row["id"] == lid and row["schema"] == "Custom", "a field key never takes a listing column"
         assert (row["field_field_id"], row["field_schema"], row["field_id"]) == ("SKU-9", "v2", "F-1")
         csvr = c.get("/api/listings/export.csv").text
-        assert csvr.splitlines()[0] == ("id,schema,created_at,description_en,description_hi,"
+        assert csvr.splitlines()[0] == ("id,schema,created_at,description_en,description_hi,sharpness_warning,"
                                         "field_field_id,field_schema,field_id")
         assert next(csv.DictReader(io.StringIO(csvr)))["id"] == str(lid)
-
-        def send(status: int = 200, refused: bool = False):
-            """POST /api/listings/send to a stand-in webhook: the response, and the rows it got."""
-            posted = []
-
-            class Client:
-                def __init__(self, **_):
-                    pass
-
-                async def __aenter__(self):
-                    return self
-
-                async def __aexit__(self, *_):
-                    return False
-
-                async def post(self, url, json=None, headers=None):
-                    if refused:
-                        raise httpx.ConnectError("connection refused")
-                    posted.append(json)
-                    return types.SimpleNamespace(status_code=status, text="")
-
-            real = (config.RECORD_WEBHOOK_URL, app_module.httpx)
-            config.RECORD_WEBHOOK_URL = "http://127.0.0.1:9/hook"
-            app_module.httpx = types.SimpleNamespace(AsyncClient=Client, RequestError=httpx.RequestError)
-            try:
-                r = c.post("/api/listings/send")
-            finally:
-                config.RECORD_WEBHOOK_URL, app_module.httpx = real
-            return r, (posted[0]["listings"] if posted else None)
 
         def exported(listing_id: int | None = None) -> bool:
             return bool(c.get(f"/api/listings/{listing_id or lid}").json()["exported_at"])
@@ -270,12 +275,47 @@ def main() -> None:
         assert c.delete(f"/api/listings/{other}").status_code == 200
         assert c.delete(f"/api/listings/{lid}").status_code == 200
 
+        # A photo under the floor is warned about, then analyzed if the person
+        # chooses to. The model call is a stand-in, so no key or network.
+        sent = []
+
+        async def fake_analyse(image, mime_type, fields):
+            sent.append(len(image))
+            return ({"fields": {"title": {"value": "Steel bottle", "visible_in_photo": True,
+                                          "confidence": 0.9}},
+                     "description_en": "A steel bottle.", "description_hi": "स्टील की बोतल।"}, 42)
+
+        real = (config.provider_ready, vision.analyse)
+        config.provider_ready, vision.analyse = (lambda: (True, "")), fake_analyse
+        try:
+            soft = c.post("/api/analyze", json={
+                "photo_id": blurry["id"], "schema_name": "Custom",
+                "fields": [{"key": "title", "label": "Title", "kind": "text"}]})
+        finally:
+            config.provider_ready, vision.analyse = real
+        assert soft.status_code == 200, soft.text
+        assert sent, "the soft photo must reach the model call"
+        assert soft.json()["values"][0]["value"] == "Steel bottle"
+        # The listing records the warning its photo was shown with, in every
+        # read and every export.
+        assert soft.json()["sharpness_warning"] == blurry["warning"]
+        assert c.put(f"/api/listings/{soft.json()['id']}",
+                     json={"values": [], "status": "saved"}).status_code == 200
+        assert c.get("/api/listings").json()[0]["sharpness_warning"] == blurry["warning"]
+        assert c.get("/api/listings/export.json").json()[0]["sharpness_warning"] == blurry["warning"]
+        csvr = c.get("/api/listings/export.csv").text
+        assert csvr.startswith("id,schema,created_at,description_en,description_hi,sharpness_warning,")
+        assert next(csv.DictReader(io.StringIO(csvr)))["sharpness_warning"] == blurry["warning"]
+        assert send()[1][0]["sharpness_warning"] == blurry["warning"]
+        assert c.delete(f"/api/photos/{blurry['id']}").status_code == 200   # cascades its listing
+        assert c.get("/api/listings").json() == []
+
         assert c.delete(f"/api/photos/{photo['id']}").status_code == 200
         assert c.delete(f"/api/photos/{photo['id']}").status_code == 404
         assert c.delete(f"/api/schemas/{schema_id}").status_code == 200
         assert c.delete(f"/api/schemas/{schema_id}").status_code == 404
 
-    print("ok — presets, sharpness gate, refusals, route order and stats all behave")
+    print("ok — presets, sharpness warning, refusals, route order and stats all behave")
 
 
 if __name__ == "__main__":
